@@ -105,9 +105,19 @@
 .btn.coach { flex: 0 0 52px; font-size: 20px; }
 .btn.suggest { box-shadow: 0 0 0 3px var(--accent); }
 
+/* Chips on the first row, Clear and Deal underneath, so it fits any width. */
+#bet-controls {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  justify-items: center;
+}
+#bet-controls[hidden] { display: none; }
+#bet-controls .btn { grid-column: span 2; width: 100%; }
+
 .chip {
-  flex: 0 0 52px;
-  height: 52px;
+  width: min(52px, 100%);
+  aspect-ratio: 1;
   border-radius: 50%;
   border: 4px dashed rgba(255, 255, 255, 0.75);
   color: #fff;

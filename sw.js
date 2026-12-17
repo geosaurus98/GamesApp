@@ -1,6 +1,6 @@
 // Offline support: serve from cache, refresh the cache in the background.
 // Bump VERSION when the file list changes.
-const VERSION = 'v14';
+const VERSION = 'v15';
 const CACHE = `gamesapp-${VERSION}`;
 const ASSETS = [
   './',
