@@ -1,11 +1,17 @@
 import { newGame, move, maxTile } from './logic.js';
-import { load, store, toast, vibrate, fillStats, registerServiceWorker } from '../../shared/util.js';
+import { load, store, toast, fillStats } from '../../shared/util.js';
+import {
+  $, startPage, announce, dialogOpen, okToReplace,
+} from '../../shared/shell.js';
+import { firstFinish, recordGame } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('2048');
 
 const SAVE_KEY = '2048.save.v1';
 const BEST_KEY = '2048.best.v1';
 const SWIPE_MIN = 24;
 
-const $ = (id) => document.getElementById(id);
 const board = $('board');
 
 let state = null;
@@ -67,6 +73,13 @@ function renderAll(animateNew = false) {
   renderScores();
 }
 
+// The board in words, row by row, for screen readers.
+function describe() {
+  const grid = Array.from({ length: state.size }, () => new Array(state.size).fill('blank'));
+  for (const t of state.tiles) grid[t.r][t.c] = t.value;
+  return grid.map((r, i) => `Row ${i + 1}: ${r.join(', ')}`).join('. ');
+}
+
 function renderScores(gained = 0) {
   $('score').textContent = state.score;
   if (state.score > best) {
@@ -75,6 +88,7 @@ function renderScores(gained = 0) {
   }
   $('best').textContent = best;
   $('undo-btn').disabled = !undoState;
+  board.setAttribute('aria-label', describe());
   if (gained) {
     const plus = document.createElement('span');
     plus.className = 'plus';
@@ -107,24 +121,30 @@ function finishMove() {
   }
   if (res.spawned) makeTile(res.spawned, 'new');
   renderScores(res.gained);
+  announce(`${res.gained ? `Plus ${res.gained}. ` : ''}${describe()}`);
 
   if (res.justWon) {
-    vibrate([40, 60, 120]);
+    feedback('win');
     $('win').showModal();
   } else if (state.over) {
-    vibrate([60, 40, 60]);
+    feedback('lose');
     showGameOver();
   }
 }
 
 function doMove(dir) {
-  if (document.querySelector('dialog[open]')) return;
+  if (dialogOpen()) return;
   finishMove();
   const res = move(state, dir);
   if (!res) return;
   undoState = state;
   state = res.state;
-  if (res.merged.length) vibrate(8);
+  // Counted from the first move; undo can't count a game or a win twice.
+  if (!(undoState.counted ?? undoState.moves > 0)) recordGame('2048');
+  state.counted = true;
+  state.finished = undoState.finished;
+  if (res.justWon && firstFinish(state)) recordGame('2048', { played: false, won: true });
+  if (res.merged.length) feedback('tap');
 
   // Slide surviving tiles and the ones about to merge into them.
   for (const t of state.tiles) {
@@ -159,7 +179,7 @@ function startGame() {
 function undo() {
   if (!undoState) return;
   finishMove();
-  state = undoState;
+  state = { ...undoState, counted: state.counted, finished: state.finished };
   undoState = null;
   save();
   renderAll();
@@ -198,26 +218,18 @@ window.addEventListener('pointercancel', () => { swipe = null; });
 // ---------- buttons & dialogs ----------
 
 $('new-btn').addEventListener('click', () => {
-  if (state.moves > 0 && !state.over && !confirm('Start a new game? Your current game will be lost.')) return;
-  startGame();
+  if (okToReplace(state.moves > 0 && !state.over)) startGame();
 });
 $('undo-btn').addEventListener('click', undo);
 $('over-undo').addEventListener('click', () => {
   $('over').close();
   undo();
 });
-$('help-btn').addEventListener('click', () => $('help').showModal());
+$('menu-btn').addEventListener('click', () => $('menu').showModal());
 
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog && dialog.id !== 'over') dialog.close(); // backdrop tap
-  });
-}
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
 for (const btn of document.querySelectorAll('[data-new]')) {
   btn.addEventListener('click', () => {
+    if (btn.closest('#menu') && !okToReplace(state.moves > 0 && !state.over)) return;
     btn.closest('dialog').close();
     startGame();
   });
@@ -226,12 +238,12 @@ for (const btn of document.querySelectorAll('[data-new]')) {
 // ---------- start ----------
 
 const saved = load(SAVE_KEY, null);
-if (saved?.state?.tiles && !saved.state.over) {
+// A finished game comes back too while its last move can still be undone.
+if (saved?.state?.tiles && (!saved.state.over || saved.undoState)) {
   state = saved.state;
   undoState = saved.undoState ?? null;
   renderAll();
+  if (state.over) showGameOver();
 } else {
   startGame();
 }
-
-registerServiceWorker();

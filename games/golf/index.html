@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5c518">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -10,16 +10,17 @@
   <link rel="icon" href="../../icons/icon-192.png">
   <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
   <title>Golf</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
   <link rel="stylesheet" href="../../shared/game.css">
   <link rel="stylesheet" href="../../shared/cards.css">
   <style>
-    .toggle { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
-    .toggle input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent-strong); }
     .stock-label { position: absolute; color: rgba(255, 255, 255, 0.8); font-size: 13px; font-weight: 700; text-align: center; }
   </style>
 </head>
 <body>
   <header class="topbar">
+    <h1 class="sr-only">Golf</h1>
     <a class="icon-btn" href="../../" aria-label="Back to games">&#8249;</a>
     <div class="stats">
       <span id="left">35 left</span>
@@ -47,7 +48,7 @@
       <input type="checkbox" id="wrap-toggle" checked>
       Kings and Aces connect (play A on K, or K on A)
     </label>
-    <details open>
+    <details>
       <summary>How to play</summary>
       <ul>
         <li>Clear the seven columns by moving their bottom cards onto the pile.</li>
@@ -56,11 +57,10 @@
         <li>Like real golf, a <b>low score</b> wins: it's the cards left on the table. Clear them all and every unused deck card counts as a stroke under.</li>
       </ul>
     </details>
-    <dl id="record" class="stats-list record"></dl>
-    <button class="btn wide" data-close>Close</button>
+    <dl id="record" class="stats-list"></dl>
   </dialog>
 
-  <dialog id="end">
+  <dialog id="end" data-end>
     <div id="end-banner" class="banner"></div>
     <dl id="end-stats" class="stats-list"></dl>
     <button class="btn primary wide" id="again-btn">New game</button>

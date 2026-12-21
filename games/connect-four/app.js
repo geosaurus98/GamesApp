@@ -1,12 +1,18 @@
 import {
   COLS, ROWS, LEVELS, newGame, play, undo, canDrop, bestMove,
 } from './logic.js';
-import { load, store, toast, vibrate, registerServiceWorker } from '../../shared/util.js';
+import { load, store, toast } from '../../shared/util.js';
+import {
+  $, startPage, announce, dialogOpen, okToReplace,
+} from '../../shared/shell.js';
+import { recordGame } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('connect-four');
 
 const SAVE_KEY = 'connect4.save.v1';
 const COMPUTER = 2; // in computer games the human is always red (1)
 
-const $ = (id) => document.getElementById(id);
 
 // mode: 'easy' | 'medium' | 'hard' | 'two'
 let saved = load(SAVE_KEY, null);
@@ -15,6 +21,7 @@ let scores = saved?.scores ?? { 1: 0, 2: 0, draws: 0 };
 let nextFirst = saved?.nextFirst ?? 1;
 let state = saved?.state ?? newGame(1);
 let thinking = false;
+let thinkTimer = 0; // the computer's pending move
 
 const vsComputer = () => mode !== 'two';
 
@@ -30,10 +37,9 @@ function buildBoard() {
   const board = $('board');
   for (let r = 0; r < ROWS; r++) holes.push([]);
   for (let c = 0; c < COLS; c++) {
-    const colEl = document.createElement('div');
+    const colEl = document.createElement('button');
     colEl.className = 'column';
     colEl.dataset.c = c;
-    colEl.setAttribute('aria-label', `Column ${c + 1}`);
     for (let r = ROWS - 1; r >= 0; r--) {
       const hole = document.createElement('div');
       hole.className = 'hole';
@@ -83,7 +89,13 @@ function renderBoard() {
   }
 }
 
+const colourOf = (player) => (player === 1 ? 'red' : 'yellow');
+
 function renderInfo() {
+  columns.forEach((el, c) => {
+    const discs = holes.map((_, r) => state.board[r * COLS + c]).filter(Boolean).map(colourOf);
+    el.setAttribute('aria-label', `Column ${c + 1}, ${discs.length ? `from the bottom: ${discs.join(', ')}` : 'empty'}`);
+  });
   const names = vsComputer() ? ['You', `Computer (${LEVELS[mode].label})`] : ['Red', 'Yellow'];
   $('name1').textContent = names[0];
   $('name2').textContent = names[1];
@@ -134,7 +146,8 @@ function drop(c) {
   disc.style.setProperty('--fall', fall);
   disc.style.setProperty('--t', `${0.12 + fall * 0.05}s`);
   disc.classList.add('drop');
-  vibrate(player === 1 ? 10 : 6);
+  feedback(player === 1 ? 'place' : 'tap');
+  announce(`${colourOf(player)} in column ${c + 1}`);
   if (state.status !== 'playing') finish();
   save();
   renderInfo();
@@ -142,10 +155,11 @@ function drop(c) {
 }
 
 function finish() {
+  if (vsComputer()) recordGame('connect-four', { won: state.winner === 1 });
   if (state.status === 'won') {
     scores[state.winner]++;
     const humanWon = !vsComputer() || state.winner !== COMPUTER;
-    vibrate(humanWon ? [40, 60, 40, 60, 120] : [80, 50, 80]);
+    feedback(humanWon ? 'win' : 'lose');
   } else {
     scores.draws++;
   }
@@ -156,11 +170,11 @@ function computerTurn() {
   thinking = true;
   renderInfo();
   // Let the "thinking" text and the last drop paint before the search runs.
-  setTimeout(() => {
+  thinkTimer = setTimeout(() => {
     const started = performance.now();
     const c = bestMove(state, mode);
     const wait = Math.max(0, 450 - (performance.now() - started));
-    setTimeout(() => {
+    thinkTimer = setTimeout(() => {
       thinking = false;
       drop(c);
     }, wait);
@@ -181,6 +195,8 @@ function startGame() {
   state = newGame(nextFirst);
   state.first = nextFirst;
   nextFirst = 3 - nextFirst;
+  // A move the computer was still thinking about belongs to the old game.
+  clearTimeout(thinkTimer);
   thinking = false;
   save();
   render();
@@ -191,6 +207,7 @@ function startGame() {
 function doUndo() {
   if (thinking || !state.moves.length) return;
   // Undoing a finished game takes its result back off the scoreboard.
+  if (state.status !== 'playing' && vsComputer()) recordGame('connect-four', { played: -1, won: state.winner === 1 ? -1 : 0 });
   if (state.status === 'won') scores[state.winner]--;
   else if (state.status === 'draw') scores.draws--;
   undo(state);
@@ -214,18 +231,20 @@ $('board').addEventListener('pointermove', (e) => {
 });
 $('board').addEventListener('pointerleave', () => columns.forEach((el) => el.classList.remove('hover')));
 document.addEventListener('keydown', (e) => {
-  if (/^[1-7]$/.test(e.key) && !document.querySelector('dialog[open]')) tapColumn(Number(e.key) - 1);
+  if (/^[1-7]$/.test(e.key) && !dialogOpen()) tapColumn(Number(e.key) - 1);
 });
+
+const inProgress = () => state.status === 'playing' && state.moves.length > 1;
 
 $('undo-btn').addEventListener('click', doUndo);
 $('new-btn').addEventListener('click', () => {
-  if (state.status === 'playing' && state.moves.length > 1 && !confirm('Start a new game?')) return;
-  startGame();
+  if (okToReplace(inProgress())) startGame();
 });
 
 $('menu-btn').addEventListener('click', () => $('menu').showModal());
 for (const btn of document.querySelectorAll('[data-mode]')) {
   btn.addEventListener('click', () => {
+    if (!okToReplace(inProgress())) return;
     $('menu').close();
     if (btn.dataset.mode !== mode) {
       mode = btn.dataset.mode;
@@ -241,14 +260,6 @@ $('reset-scores').addEventListener('click', () => {
   renderInfo();
   $('menu').close();
 });
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
-  });
-}
 
 // ---------- start ----------
 
@@ -259,5 +270,3 @@ if (!saved) {
 }
 render();
 computerTurn();
-
-registerServiceWorker();

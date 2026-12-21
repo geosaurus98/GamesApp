@@ -1,12 +1,18 @@
 import { newGame, turn, step, stepMs } from './logic.js';
-import { load, store, vibrate, registerServiceWorker } from '../../shared/util.js';
+import { load, store } from '../../shared/util.js';
+import {
+  $, startPage, arcadeOverlay, dialogOpen, okToReplace,
+} from '../../shared/shell.js';
+import { recordGame } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('snake');
 
 const SAVE_KEY = 'snake.save.v1';
 const BEST_KEY = 'snake.best.v1';
 const WALLS_KEY = 'snake.walls.v1';
 const SWIPE_MIN = 22;
 
-const $ = (id) => document.getElementById(id);
 const canvas = $('canvas');
 const ctx = canvas.getContext('2d');
 
@@ -133,14 +139,17 @@ function renderHud() {
   $('mode-label').textContent = walls ? 'Walls on' : 'No walls';
 }
 
-function showOverlay(title, text, button = false) {
-  $('overlay-title').textContent = title;
-  $('overlay-text').textContent = text;
-  $('overlay-btn').hidden = !button;
-  $('overlay').hidden = false;
-}
+const overlay = arcadeOverlay(() => {
+  if (state.status === 'ready') begin();
+  else if (state.status === 'playing') setPaused(false);
+  else startGame();
+});
 
-const hideOverlay = () => { $('overlay').hidden = true; };
+// Start moving, heading the way the snake faces.
+function begin() {
+  state.status = 'playing';
+  overlay.hide();
+}
 
 function bump() {
   const box = $('score').parentElement;
@@ -162,7 +171,7 @@ function frame(now) {
       acc -= stepMs(state.score);
       const res = step(state);
       if (res.ate) {
-        vibrate(12);
+        feedback('place');
         bump();
         renderHud();
       }
@@ -183,40 +192,43 @@ function end(won) {
   renderHud();
   draw();
   store(SAVE_KEY, null);
+  recordGame('snake');
   if (won) {
-    vibrate([40, 60, 40, 60, 120]);
-    showOverlay('🏆 You filled the board!', `Score ${state.score}`, true);
+    feedback('win');
+    overlay.show('🏆 You filled the board!', `Score ${state.score}`, 'Play again', true);
     return;
   }
-  vibrate([80, 40, 120]);
+  feedback('lose');
   const stage = canvas.parentElement;
   stage.classList.remove('shake');
   void stage.offsetWidth;
   stage.classList.add('shake');
-  setTimeout(() => showOverlay(
+  setTimeout(() => overlay.show(
     isBest && state.score > 0 ? '★ New best!' : 'Game over',
     `Score ${state.score}${isBest ? '' : ` · Best ${best[key] ?? 0}`}`,
+    'Play again',
     true,
   ), 450);
 }
 
 function startGame() {
   state = newGame(walls);
+  store(SAVE_KEY, null);
   paused = false;
   acc = 0;
   renderHud();
   draw();
-  showOverlay('Snake', 'Swipe in any direction to start');
+  overlay.show('Snake', 'Swipe in any direction to start', 'Start');
 }
 
 function setPaused(on) {
   if (state.status !== 'playing') return;
   paused = on;
   if (on) {
-    showOverlay('Paused', 'Tap to keep going');
+    overlay.show('Paused', `Score ${state.score}`, 'Keep going');
     store(SAVE_KEY, { state, walls });
   } else {
-    hideOverlay();
+    overlay.hide();
     last = 0;
   }
 }
@@ -225,15 +237,17 @@ function steer(dir) {
   if (paused) setPaused(false);
   if (state.status === 'over' || state.status === 'won') return;
   const wasReady = state.status === 'ready';
-  if (turn(state, dir) && wasReady) hideOverlay();
+  if (turn(state, dir) && wasReady) overlay.hide();
 }
 
 // ---------- input ----------
 
 let touch = null;
 $('play').addEventListener('pointerdown', (e) => {
-  if (e.target.closest('button')) return;
-  touch = { id: e.pointerId, x: e.clientX, y: e.clientY, swiped: false };
+  if (e.target.closest('a')) return;
+  // Swipes can start on the overlay's button; taps on it are left to the button.
+  const onButton = !!e.target.closest('button');
+  touch = { id: e.pointerId, x: e.clientX, y: e.clientY, swiped: false, onButton };
 });
 window.addEventListener('pointermove', (e) => {
   if (!touch || e.pointerId !== touch.id) return;
@@ -248,14 +262,12 @@ window.addEventListener('pointermove', (e) => {
 });
 window.addEventListener('pointerup', (e) => {
   if (!touch || e.pointerId !== touch.id) return;
-  const tapped = !touch.swiped;
+  const tapped = !touch.swiped && !touch.onButton;
   touch = null;
   if (!tapped) return;
   if (state.status === 'playing') setPaused(!paused);
   else if (state.status === 'ready') {
-    // A tap also starts the game, heading the way the snake faces.
-    state.status = 'playing';
-    hideOverlay();
+    begin();
   }
 });
 window.addEventListener('pointercancel', () => { touch = null; });
@@ -265,18 +277,16 @@ const KEYS = {
   w: 'up', s: 'down', a: 'left', d: 'right',
 };
 document.addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog[open]')) return;
+  if (dialogOpen()) return;
   if (KEYS[e.key]) {
     e.preventDefault();
     steer(KEYS[e.key]);
-  } else if (e.key === ' ' || e.key === 'p') {
+  } else if ((e.key === ' ' && !document.activeElement?.closest('button, a')) || e.key === 'p') {
     e.preventDefault();
     if (state.status === 'playing') setPaused(!paused);
     else if (state.status !== 'ready') startGame();
   }
 });
-
-$('overlay-btn').addEventListener('click', startGame);
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') setPaused(true);
@@ -290,18 +300,11 @@ $('menu-btn').addEventListener('click', () => {
 });
 for (const btn of document.querySelectorAll('[data-walls]')) {
   btn.addEventListener('click', () => {
+    if (!okToReplace(state.status === 'playing')) return;
     walls = btn.dataset.walls === '1';
     store(WALLS_KEY, walls);
     $('menu').close();
     startGame();
-  });
-}
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
   });
 }
 
@@ -313,11 +316,9 @@ if (saved?.state?.snake && saved.state.status === 'playing') {
   state = saved.state;
   paused = true;
   renderHud();
-  showOverlay('Paused', 'Tap to keep going');
+  overlay.show('Paused', `Score ${state.score}`, 'Keep going');
 } else {
   startGame();
 }
 resize();
 requestAnimationFrame(frame);
-
-registerServiceWorker();

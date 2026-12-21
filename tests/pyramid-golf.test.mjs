@@ -121,3 +121,24 @@ test('golf: out of stock with nothing to play ends the game', () => {
   assert.equal(s.status, 'over');
   assert.equal(G.score(s), 1);
 });
+
+test('golf: switching King-Ace off with no moves left ends the round', () => {
+  const s = G.deal();
+  s.columns = [[card(1)], [], [], [], [], [], []];
+  s.stock = [];
+  s.pile = [card(13)];
+  G.setWrap(s, false);
+  assert.equal(s.status, 'over');
+  G.setWrap(s, true); // a finished round stays finished
+  assert.equal(s.status, 'over');
+});
+
+test('golf: the average only counts finished rounds, including old records', () => {
+  const old = { played: 5, won: 1, best: 2, total: 30 };
+  assert.equal(G.upgradeRecord(old, null).finished, 5);
+  assert.equal(G.upgradeRecord(old, { status: 'playing', moves: 3 }).finished, 4);
+  assert.equal(G.upgradeRecord(old, { status: 'playing', moves: 3, scored: true }).finished, 5);
+  assert.equal(G.upgradeRecord({ ...old, finished: 2 }, null).finished, 2);
+  assert.equal(G.average({ total: 30, finished: 4 }), 7.5);
+  assert.equal(G.average({ total: 0, finished: 0 }), null);
+});

@@ -1,18 +1,25 @@
 import {
   newRound, top, canPlay, play, draw, canPass, pass, handPoints, chooseMove,
 } from './logic.js';
-import { SUITS, RANKS, isRed } from '../../shared/cards.js';
-import { load, store, toast, vibrate, registerServiceWorker } from '../../shared/util.js';
+import { SUITS, SUIT_NAMES, RANKS, isRed, flatCard } from '../../shared/cards.js';
+import { load, store, toast } from '../../shared/util.js';
+import {
+  $, startPage, announce, okToReplace,
+} from '../../shared/shell.js';
+import { recordGame } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('crazy-eights');
 
 const SAVE_KEY = 'crazy8.save.v1';
 const ME = 0;
 const CPU_DELAY = 750;
 
-const $ = (id) => document.getElementById(id);
 
 const saved = load(SAVE_KEY, null);
 let game = saved?.state?.hands ? saved : null; // { players, state, points, wins, first }
 let busy = false; // computers are playing
+let cpuTimer = 0;
 let pendingEight = null;
 let shownHand = new Set();
 let lastTopId = null;
@@ -21,24 +28,6 @@ const name = (p) => (p === ME ? 'You' : game.players === 2 ? 'Computer' : `CPU $
 const save = () => store(SAVE_KEY, game);
 
 // ---------- rendering ----------
-
-// Cards in your hand are buttons; everything else is a plain element.
-function cardEl(card, faceDown = false, tappable = !faceDown) {
-  const el = document.createElement(tappable ? 'button' : 'div');
-  el.className = `c8${isRed(card.suit) ? ' red' : ''}${faceDown ? ' down' : ''}`;
-  if (!faceDown) {
-    const corner = document.createElement('span');
-    corner.className = 'corner';
-    corner.textContent = `${RANKS[card.rank]}${SUITS[card.suit]}`;
-    const pip = document.createElement('span');
-    pip.className = 'pip';
-    pip.textContent = SUITS[card.suit];
-    el.append(corner, pip);
-    el.dataset.id = card.id;
-    el.setAttribute('aria-label', `${RANKS[card.rank]} of ${['spades', 'hearts', 'diamonds', 'clubs'][card.suit]}`);
-  }
-  return el;
-}
 
 function render() {
   const s = game.state;
@@ -54,7 +43,7 @@ function render() {
     const fan = document.createElement('div');
     fan.className = 'fan';
     const show = over ? hand : hand.slice(0, 8);
-    fan.append(...show.map((c) => cardEl(c, !over, false)));
+    fan.append(...show.map((c) => flatCard(c, { down: !over })));
     const count = document.createElement('div');
     count.className = 'count';
     count.textContent = `${hand.length} card${hand.length === 1 ? '' : 's'} · ${game.points[p]} pts`;
@@ -63,7 +52,7 @@ function render() {
   }));
 
   const t = top(s);
-  const topEl = cardEl(t, false, false);
+  const topEl = flatCard(t);
   if (t.id !== lastTopId) topEl.classList.add('new');
   lastTopId = t.id;
   $('discard').replaceChildren(topEl);
@@ -87,8 +76,11 @@ function render() {
   handEl.style.setProperty('--overlap', `${Math.max(-cw * 0.72, overlap)}px`);
   const next = new Set();
   handEl.replaceChildren(...hand.map((c) => {
-    const el = cardEl(c);
-    if (myTurn && canPlay(s, c)) el.classList.add('playable');
+    const el = flatCard(c, { tappable: true });
+    if (myTurn && canPlay(s, c)) {
+      el.classList.add('playable');
+      el.setAttribute('aria-label', `${el.getAttribute('aria-label')}, can be played`);
+    }
     if (!shownHand.has(c.id)) el.classList.add('new');
     next.add(c.id);
     return el;
@@ -124,7 +116,8 @@ function afterMove() {
     const gained = s.hands.reduce((n, h, p) => (p === s.winner ? n : n + handPoints(h)), 0);
     game.points[s.winner] += gained;
     game.wins[s.winner]++;
-    vibrate(s.winner === ME ? [40, 60, 40, 60, 120] : [80, 50, 80]);
+    recordGame('crazy-eights', { won: s.winner === ME });
+    feedback(s.winner === ME ? 'win' : 'lose');
     if (gained) toast(`${name(s.winner)} ${s.winner === ME ? 'score' : 'scores'} ${gained} points`, 2200);
   }
   save();
@@ -148,6 +141,7 @@ function runComputers() {
     if (move.play != null) {
       const card = s.hands[p].find((c) => c.id === move.play);
       play(s, p, move.play, move.suit);
+      announce(`${name(p)} played ${RANKS[card.rank]} of ${SUIT_NAMES[card.suit]}`);
       if (card.rank === 8) toast(`${name(p)} played an 8: now ${SUITS[s.suit]}`, 1600);
       if (s.status === 'over') {
         busy = false;
@@ -166,21 +160,21 @@ function runComputers() {
     }
     save();
     render();
-    setTimeout(step, move.draw ? 400 : CPU_DELAY);
+    cpuTimer = setTimeout(step, move.draw ? 400 : CPU_DELAY);
   };
-  setTimeout(step, CPU_DELAY);
+  cpuTimer = setTimeout(step, CPU_DELAY);
 }
 
 function playMine(cardId, suit = null) {
   if (!play(game.state, ME, cardId, suit)) return;
-  vibrate(10);
+  feedback('place');
   afterMove();
 }
 
 // ---------- input ----------
 
 $('hand').addEventListener('click', (e) => {
-  const el = e.target.closest('.c8');
+  const el = e.target.closest('.flat-card');
   const s = game.state;
   if (!el || busy || s.status !== 'playing' || s.turn !== ME) return;
   const card = s.hands[ME].find((c) => c.id === Number(el.dataset.id));
@@ -208,7 +202,7 @@ for (const b of document.querySelectorAll('[data-suit]')) {
 $('stock').addEventListener('click', () => {
   if (busy || game.state.turn !== ME) return;
   if (draw(game.state, ME)) {
-    vibrate(6);
+    feedback('tap');
     save();
     render();
   }
@@ -237,6 +231,7 @@ function newGame(players) {
     state: newRound(players),
   };
   shownHand = new Set();
+  clearTimeout(cpuTimer);
   busy = false;
   afterMove();
 }
@@ -244,16 +239,9 @@ function newGame(players) {
 $('menu-btn').addEventListener('click', () => $('menu').showModal());
 for (const b of document.querySelectorAll('[data-players]')) {
   b.addEventListener('click', () => {
+    if (!okToReplace(game?.state.status === 'playing' && game.state.discard.length > 1)) return;
     $('menu').close();
     newGame(Number(b.dataset.players));
-  });
-}
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
   });
 }
 
@@ -268,5 +256,3 @@ if (game) {
   newGame(2);
   $('menu').showModal();
 }
-
-registerServiceWorker();

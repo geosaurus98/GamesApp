@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5c518">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -10,7 +10,10 @@
   <link rel="icon" href="../../icons/icon-192.png">
   <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
   <title>Spelling Hive</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
   <link rel="stylesheet" href="../../shared/game.css">
+  <link rel="stylesheet" href="../../shared/words.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,9 +23,9 @@
     <button id="menu-btn" class="icon-btn" aria-label="Menu">&#9776;</button>
   </header>
 
-  <div class="tabs" role="tablist">
-    <button id="tab-daily" role="tab" class="on">Daily</button>
-    <button id="tab-practice" role="tab">Practice</button>
+  <div class="tabs" role="group" aria-label="Puzzle">
+    <button id="tab-daily" class="on">Daily</button>
+    <button id="tab-practice">Practice</button>
   </div>
 
   <section class="progress" aria-live="polite">
@@ -31,7 +34,7 @@
       <span id="score" class="score">0</span>
     </div>
     <div class="track"><div id="track-fill" class="track-fill"></div></div>
-    <div id="next-rank" class="next-rank"></div>
+    <div class="next-rank"><span id="next-rank"></span><span id="streak"></span></div>
   </section>
 
   <button id="found-toggle" class="found-toggle" aria-expanded="false">
@@ -41,8 +44,8 @@
   <div id="found-list" class="found-list" hidden></div>
 
   <main class="play">
-    <div id="entry" class="entry" aria-label="Your word"></div>
-    <div id="hive" class="hive" aria-label="Letters"></div>
+    <div id="entry" class="entry" role="status" aria-label="Your word"></div>
+    <div id="hive" class="hive" role="group" aria-label="Letters"></div>
     <div class="hive-actions">
       <button id="delete-btn" class="btn">Delete</button>
       <button id="shuffle-btn" class="btn round" aria-label="Shuffle letters">⟳</button>
@@ -63,6 +66,7 @@
         <li>Words need at least 4 letters. Letters can be used more than once.</li>
         <li>4-letter words score 1 point; longer words score 1 point per letter.</li>
         <li>A <b>pangram</b> uses all seven letters and scores 7 extra points.</li>
+        <li>Reach the rank <b>Great</b> to finish the day and keep your streak.</li>
         <li>Real words that aren't on the puzzle's list still count as ★ bonus words.</li>
       </ul>
     </details>
@@ -70,7 +74,6 @@
       <summary>Ranks</summary>
       <dl id="ranks" class="stats-list"></dl>
     </details>
-    <button class="btn wide" data-close>Close</button>
   </dialog>
 
   <dialog id="answers">

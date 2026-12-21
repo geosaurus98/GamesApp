@@ -2,9 +2,15 @@ import {
   WORD_LENGTH, MAX_GUESSES, scoreGuess, letterStates, newGame, submitGuess,
   emptyStats, recordResult, shareGrid,
 } from './logic.js';
+import { load, store, toast, dayNumber, shareText } from '../../shared/util.js';
 import {
-  load, store, toast, vibrate, dayNumber, shareText, registerServiceWorker,
-} from '../../shared/util.js';
+  $, startPage, announce, dailyTabs, dialogOpen,
+} from '../../shared/shell.js';
+import { liveStreak } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+import { buildKeyboard } from '../../shared/keyboard.js';
+
+startPage('word-of-the-day');
 
 const DAILY_KEY = 'wotd.daily.v1';
 const PRACTICE_KEY = 'wotd.practice.v1';
@@ -12,15 +18,14 @@ const STATS_KEY = 'wotd.stats.v1';
 const MODE_KEY = 'wotd.mode.v1';
 const FLIP_MS = 250; // per-tile delay, matches style.css
 
-const $ = (id) => document.getElementById(id);
 
 let answers = [];
 let allowed = new Set();
-let mode = load(MODE_KEY, 'daily');
 let game = null;
 let typed = '';
 let busy = false; // ignore input while a row flips
 const today = dayNumber();
+const tabs = dailyTabs(MODE_KEY, today, switchMode);
 
 // ---------- data ----------
 
@@ -37,7 +42,7 @@ const dailyAnswer = (day) => answers[((day % answers.length) + answers.length) %
 const randomAnswer = () => answers[Math.floor(Math.random() * answers.length)];
 
 function loadGame() {
-  if (mode === 'daily') {
+  if (tabs.mode === 'daily') {
     const saved = load(DAILY_KEY, null);
     game = saved?.day === today ? saved : newGame(dailyAnswer(today), 'daily', today);
   } else {
@@ -49,7 +54,7 @@ function loadGame() {
 }
 
 function saveGame() {
-  store(mode === 'daily' ? DAILY_KEY : PRACTICE_KEY, game);
+  store(tabs.mode === 'daily' ? DAILY_KEY : PRACTICE_KEY, game);
 }
 
 // ---------- rendering ----------
@@ -64,6 +69,8 @@ function buildGrid() {
     for (let i = 0; i < WORD_LENGTH; i++) {
       const t = document.createElement('div');
       t.className = 'tile';
+      t.setAttribute('role', 'img');
+      t.setAttribute('aria-label', 'blank');
       t.style.setProperty('--i', i);
       row.append(t);
       tiles.push(t);
@@ -72,6 +79,8 @@ function buildGrid() {
     rows.push({ row, tiles });
   }
 }
+
+const MEANING = { correct: 'right spot', present: 'in the word, wrong spot', absent: 'not in the word' };
 
 function renderGrid(revealRow = -1) {
   rows.forEach(({ row, tiles }, r) => {
@@ -87,35 +96,9 @@ function renderGrid(revealRow = -1) {
       else if (ch) cls += ' filled';
       if (r === revealRow) cls += ' reveal';
       t.className = cls;
+      if (ch) t.setAttribute('aria-label', states ? `${ch}, ${MEANING[states[i]]}` : ch);
+      else t.setAttribute('aria-label', 'blank');
     });
-  });
-}
-
-const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
-function buildKeyboard() {
-  const kb = $('keyboard');
-  KEY_ROWS.forEach((letters, r) => {
-    const row = document.createElement('div');
-    row.className = `krow${r === 1 ? ' mid' : ''}`;
-    for (const ch of letters) {
-      const key = document.createElement('button');
-      key.className = 'key';
-      if (ch === '+') {
-        key.textContent = 'Enter';
-        key.dataset.key = 'Enter';
-        key.classList.add('wide');
-      } else if (ch === '-') {
-        key.textContent = '⌫';
-        key.dataset.key = 'Backspace';
-        key.classList.add('wide');
-        key.setAttribute('aria-label', 'Delete');
-      } else {
-        key.textContent = ch;
-        key.dataset.key = ch;
-      }
-      row.append(key);
-    }
-    kb.append(row);
   });
 }
 
@@ -124,17 +107,13 @@ function renderKeyboard() {
   for (const key of document.querySelectorAll('.key')) {
     const s = states[key.dataset.key];
     key.className = `key${key.classList.contains('wide') ? ' wide' : ''}${s ? ` ${s}` : ''}`;
+    if (s) key.setAttribute('aria-label', `${key.dataset.key}, ${MEANING[s]}`);
+    else if (key.dataset.key.length === 1) key.removeAttribute('aria-label');
   }
 }
 
-function renderTabs() {
-  $('tab-daily').classList.toggle('on', mode === 'daily');
-  $('tab-practice').classList.toggle('on', mode === 'practice');
-  $('tab-daily').textContent = `Daily #${today + 1}`;
-}
-
 function renderAll() {
-  renderTabs();
+  tabs.render();
   renderGrid();
   renderKeyboard();
 }
@@ -146,11 +125,11 @@ function shakeRow() {
   row.classList.remove('shake');
   void row.offsetWidth;
   row.classList.add('shake');
-  vibrate([30, 30, 30]);
+  feedback('bad');
 }
 
 function press(key) {
-  if (busy || game.status !== 'playing' || document.querySelector('dialog[open]')) return;
+  if (busy || game.status !== 'playing' || dialogOpen()) return;
   if (key === 'Enter') return enter();
   if (key === 'Backspace') {
     typed = typed.slice(0, -1);
@@ -172,6 +151,13 @@ function enter() {
   }
   typed = '';
   saveGame();
+  // Recorded straight away, so closing the app during the reveal is safe.
+  if ((res.won || res.lost) && game.mode === 'daily') {
+    store(STATS_KEY, recordResult(load(STATS_KEY, emptyStats()), game));
+  }
+  feedback('place');
+  const guess = game.guesses[row];
+  announce(scoreGuess(guess, game.answer).map((r, i) => `${guess[i]} ${MEANING[r]}`).join('. '));
   busy = true;
   renderGrid(row);
   const revealTime = FLIP_MS * (WORD_LENGTH - 1) + 500;
@@ -185,30 +171,16 @@ function enter() {
 const PRAISE = ['Genius!', 'Magnificent!', 'Impressive!', 'Splendid!', 'Great!', 'Phew!'];
 
 function finish(won, row) {
-  if (game.mode === 'daily') store(STATS_KEY, recordResult(load(STATS_KEY, emptyStats()), game));
   if (won) {
     rows[row].row.classList.add('win');
     toast(PRAISE[row], 1600);
-    vibrate([40, 60, 40, 60, 120]);
+    feedback('win');
   } else {
+    feedback('lose');
     toast(game.answer.toUpperCase(), 2500);
   }
   setTimeout(showStats, won ? 1600 : 1800);
 }
-
-document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (key === 'Enter' || key === 'Backspace' || /^[a-z]$/.test(key)) {
-    e.preventDefault();
-    press(key);
-  }
-});
-
-$('keyboard').addEventListener('click', (e) => {
-  const key = e.target.closest('.key');
-  if (key) press(key.dataset.key);
-});
 
 // ---------- stats dialog ----------
 
@@ -219,7 +191,7 @@ function showStats() {
   $('answer-line').innerHTML = done ? `The word was <b>${game.answer.toUpperCase()}</b>` : '';
   $('s-played').textContent = stats.played;
   $('s-win').textContent = stats.played ? Math.round((stats.wins / stats.played) * 100) : 0;
-  $('s-streak').textContent = stats.streak;
+  $('s-streak').textContent = liveStreak(stats, today);
   $('s-max').textContent = stats.maxStreak;
 
   const max = Math.max(1, ...stats.dist);
@@ -238,8 +210,8 @@ function showStats() {
   }));
 
   $('share-btn').hidden = !done;
-  $('practice-btn').textContent = mode === 'practice' ? 'Next practice word' : 'Play a practice word';
-  $('practice-btn').hidden = mode === 'practice' && !done;
+  $('practice-btn').textContent = tabs.mode === 'practice' ? 'Next practice word' : 'Play a practice word';
+  $('practice-btn').hidden = tabs.mode === 'practice' && !done;
   updateCountdown();
   $('stats').showModal();
 }
@@ -264,43 +236,33 @@ $('share-btn').addEventListener('click', async () => {
   else if (res === 'failed') toast('Couldn’t share');
 });
 
-$('practice-btn').addEventListener('click', () => {
-  $('stats').close();
-  mode = 'practice';
-  store(MODE_KEY, mode);
-  store(PRACTICE_KEY, null);
-  loadGame();
-  renderAll();
-});
-
-// ---------- tabs & dialogs ----------
+// ---------- tabs & menu ----------
 
 function switchMode(next) {
-  if (busy || mode === next) return;
-  mode = next;
-  store(MODE_KEY, mode);
+  if (busy) return;
+  tabs.set(next);
   loadGame();
   renderAll();
 }
-$('tab-daily').addEventListener('click', () => switchMode('daily'));
-$('tab-practice').addEventListener('click', () => switchMode('practice'));
-$('stats-btn').addEventListener('click', showStats);
-$('help-btn').addEventListener('click', () => $('help').showModal());
 
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
+for (const id of ['practice-btn', 'new-practice']) {
+  $(id).addEventListener('click', () => {
+    $(id).closest('dialog').close();
+    store(PRACTICE_KEY, null);
+    switchMode('practice');
   });
 }
+$('stats-btn').addEventListener('click', () => {
+  $('menu').close();
+  showStats();
+});
+$('menu-btn').addEventListener('click', () => $('menu').showModal());
 
 // ---------- start ----------
 
 async function init() {
   buildGrid();
-  buildKeyboard();
+  buildKeyboard($('keyboard'), press);
   try {
     await loadWords();
   } catch {
@@ -310,8 +272,10 @@ async function init() {
   $('loading').hidden = true;
   loadGame();
   renderAll();
-  if (!load(STATS_KEY, null) && !game.guesses.length) $('help').showModal();
+  if (!load(STATS_KEY, null) && !game.guesses.length) {
+    $('how-to').open = true;
+    $('menu').showModal();
+  }
 }
 
 init();
-registerServiceWorker();

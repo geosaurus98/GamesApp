@@ -154,10 +154,11 @@ Needs a small server or a peer-to-peer connection, so save for later.
 
 ## App-wide ideas
 
-- Daily puzzle hub: one "today" card per daily game, with streaks.
-- Stats page: games played, win rate and best times per game.
-- Light / dark / high-contrast themes, plus sound and vibration toggles.
-- Favourites pinned to the top of the home screen.
+- ✅ Daily puzzle hub: one "today" row per daily game, with streaks.
+- ✅ Stats page: games played, wins and best times per game.
+- ✅ Light / dark / high-contrast themes, plus sound and vibration toggles.
+- ✅ Favourites and recently played games first on the home screen.
+- ✅ Backup and restore.
 - Share results as emoji grids (like 🟩🟨⬛) without spoilers.
 
 ## Adding a game

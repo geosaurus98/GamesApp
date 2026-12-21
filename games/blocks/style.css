@@ -77,26 +77,6 @@
   100% { opacity: 0; transform: translateY(-30px); }
 }
 
-.overlay {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.45);
-}
-.overlay[hidden] { display: none; }
-.overlay-card {
-  width: 82%;
-  padding: 16px;
-  border-radius: 14px;
-  background: var(--surface);
-  text-align: center;
-}
-.overlay-title { font-size: 22px; font-weight: 900; }
-.overlay-text { margin: 6px 0 2px; color: var(--muted); white-space: pre-line; }
-.overlay-card .btn { width: 100%; margin-top: 10px; }
-
 .controls {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -110,7 +90,7 @@
   height: 58px;
   border: 0;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--text) 10%, transparent);
+  background: var(--soft);
   font-size: 24px;
   touch-action: none;
 }

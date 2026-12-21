@@ -1,15 +1,19 @@
 import {
   PASSES, slot, rowOf, deal, isFree, remove, draw, findMove, cardsLeft,
 } from './logic.js';
-import { createTable } from '../../shared/cards.js';
+import { createTable, deckButton } from '../../shared/cards.js';
+import { load, store, formatTime, toast, fillStats } from '../../shared/util.js';
 import {
-  load, store, formatTime, toast, vibrate, fillStats, registerServiceWorker,
-} from '../../shared/util.js';
+  $, startPage, okToReplace, playClock, saveOnHide, undoKey,
+} from '../../shared/shell.js';
+import { firstFinish, firstMove, undoTo } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('pyramid');
 
 const SAVE_KEY = 'pyramid.save.v1';
 const RECORD_KEY = 'pyramid.record.v1';
 
-const $ = (id) => document.getElementById(id);
 const tableEl = $('table');
 const board = $('board');
 
@@ -58,9 +62,7 @@ for (let suit = 0; suit < 4; suit++) {
   for (let rank = 1; rank <= 13; rank++) table.addCard(suit * 13 + rank - 1, suit, rank);
 }
 
-const stockSlot = document.createElement('div');
-stockSlot.className = 'slot clickable';
-board.append(stockSlot);
+const stockSlot = deckButton(board, 'Deck: turn over a card', () => act(() => draw(state)));
 const wasteSlot = document.createElement('div');
 wasteSlot.className = 'slot';
 board.append(wasteSlot);
@@ -114,7 +116,7 @@ function render() {
     const x = L.rowX(r, i);
     const y = L.rowY(r);
     table.show(c.id);
-    table.place(c.id, x, y, 10 + r, true);
+    table.place(c.id, x, y, 10 + r, true, `row ${r + 1}${isFree(state, n) ? '' : ', covered'}`);
     const el = table.els.get(c.id);
     el.classList.toggle('blocked', !isFree(state, n));
     el.classList.toggle('selected', selected?.pile === 'pyramid' && selected.index === n);
@@ -129,7 +131,7 @@ function render() {
   });
   state.waste.forEach((c, k) => {
     table.show(c.id);
-    table.place(c.id, wasteX, L.stockY, 200 + k, true);
+    table.place(c.id, wasteX, L.stockY, 200 + k, true, 'from the deck');
     const el = table.els.get(c.id);
     el.classList.remove('blocked');
     el.classList.toggle('selected', selected?.pile === 'waste' && k === state.waste.length - 1);
@@ -153,14 +155,15 @@ window.addEventListener('resize', () => state && render());
 function act(mutate) {
   const before = clone(state);
   if (!mutate()) return false;
-  if (before.moves === 0) {
+  if (firstMove(state, before.moves)) {
     const r = record();
     r.played++;
     store(RECORD_KEY, r);
   }
   history.push(before);
   selected = null;
-  vibrate(10);
+  feedback('place');
+  if (state.status !== 'playing') recordEnd();
   save();
   render();
   if (state.status !== 'playing') setTimeout(showEnd, 500);
@@ -196,8 +199,6 @@ function tapCard(id) {
   render();
 }
 
-stockSlot.addEventListener('click', () => act(() => draw(state)));
-
 function showHint() {
   const move = findMove(state);
   if (!move) {
@@ -214,21 +215,26 @@ function showHint() {
 function undo() {
   const prev = history.pop();
   if (!prev) return;
-  state = prev;
+  state = undoTo(prev, state);
   selected = null;
   save();
   render();
 }
 
+// Saved the moment the game ends, before the end screen appears.
+function recordEnd() {
+  const won = state.status === 'won';
+  feedback(won ? 'win' : 'lose');
+  if (!won) return;
+  const r = record();
+  if (firstFinish(state)) r.won++;
+  if (r.best == null || state.elapsedMs < r.best) r.best = state.elapsedMs;
+  store(RECORD_KEY, r);
+}
+
 function showEnd() {
   const won = state.status === 'won';
   const r = record();
-  if (won) {
-    r.won++;
-    if (r.best == null || state.elapsedMs < r.best) r.best = state.elapsedMs;
-    store(RECORD_KEY, r);
-    vibrate([40, 60, 40, 60, 120]);
-  }
   $('end-banner').textContent = won ? '🎉 Pyramid cleared! 🎉' : 'No more moves';
   fillStats($('end-stats'), [
     ['Cards removed', `${state.removed} of 52`],
@@ -250,11 +256,12 @@ function startGame() {
 
 // ---------- buttons & dialogs ----------
 
+const inProgress = () => state.moves > 0 && state.status === 'playing';
+
 $('undo-btn').addEventListener('click', undo);
 $('hint-btn').addEventListener('click', showHint);
 $('new-btn').addEventListener('click', () => {
-  if (state.moves > 0 && state.status === 'playing' && !confirm('Deal a new game?')) return;
-  startGame();
+  if (okToReplace(inProgress())) startGame();
 });
 $('menu-btn').addEventListener('click', () => {
   const r = record();
@@ -265,6 +272,7 @@ $('menu-btn').addEventListener('click', () => {
   $('menu').showModal();
 });
 $('menu-new').addEventListener('click', () => {
+  if (!okToReplace(inProgress())) return;
   $('menu').close();
   startGame();
 });
@@ -276,37 +284,15 @@ $('end-undo').addEventListener('click', () => {
   $('end').close();
   undo();
 });
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
-  });
-}
-document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-    e.preventDefault();
-    undo();
-  }
-});
+undoKey(undo);
 
 // ---------- timer ----------
 
-let lastTick = performance.now();
-setInterval(() => {
-  const now = performance.now();
-  if (state?.status === 'playing' && state.moves > 0 && document.visibilityState === 'visible') {
-    state.elapsedMs += now - lastTick;
-    $('timer').textContent = formatTime(state.elapsedMs);
-  }
-  lastTick = now;
-}, 500);
-document.addEventListener('visibilitychange', () => {
-  lastTick = performance.now();
-  if (state) save();
-});
-window.addEventListener('pagehide', () => state && save());
+playClock(
+  () => (state?.status === 'playing' && state.moves > 0 ? state : null),
+  () => { $('timer').textContent = formatTime(state.elapsedMs); },
+);
+saveOnHide(() => state && save());
 
 // ---------- start ----------
 
@@ -318,5 +304,3 @@ if (saved?.state?.pyramid && saved.state.status === 'playing') {
 } else {
   startGame();
 }
-
-registerServiceWorker();

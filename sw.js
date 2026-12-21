@@ -1,11 +1,19 @@
 // Offline support: serve from cache, refresh the cache in the background.
-// Bump VERSION when the file list changes.
-const VERSION = 'v15';
+// Bump VERSION when the file list changes. tests/offline.test.mjs fails if a
+// file is missing from the list.
+const VERSION = 'v16';
 const CACHE = `gamesapp-${VERSION}`;
 const ASSETS = [
   './',
   './index.html',
   './hub.css',
+  './home.js',
+  './stats/',
+  './stats/index.html',
+  './stats/stats.js',
+  './settings/',
+  './settings/index.html',
+  './settings/settings.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -16,10 +24,22 @@ const ASSETS = [
   './games/bananagrams/app.js',
   './games/bananagrams/logic.js',
   './games/bananagrams/words.txt',
-  './shared/game.css',
-  './shared/util.js',
+  './shared/back.js',
+  './shared/backup.js',
   './shared/cards.css',
   './shared/cards.js',
+  './shared/feedback.js',
+  './shared/flat-card.css',
+  './shared/game.css',
+  './shared/games.js',
+  './shared/keyboard.js',
+  './shared/settings.js',
+  './shared/shell.js',
+  './shared/stats.js',
+  './shared/theme.css',
+  './shared/theme.js',
+  './shared/util.js',
+  './shared/words.css',
   './games/2048/',
   './games/2048/index.html',
   './games/2048/style.css',
@@ -45,7 +65,6 @@ const ASSETS = [
   './games/spelling-hive/puzzles.json',
   './games/solitaire/',
   './games/solitaire/index.html',
-  './games/solitaire/style.css',
   './games/solitaire/app.js',
   './games/solitaire/logic.js',
   './games/sudoku/',
@@ -103,15 +122,17 @@ const ASSETS = [
   './games/crazy-eights/app.js',
   './games/crazy-eights/logic.js',
 ];
+// Skip the browser's own cache, so an update never mixes old and new files.
+const FRESH = ASSETS.map((url) => new Request(url, { cache: 'reload' }));
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FRESH)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gamesapp-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5c518">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -10,11 +10,14 @@
   <link rel="icon" href="../../icons/icon-192.png">
   <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
   <title>FreeCell</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
   <link rel="stylesheet" href="../../shared/game.css">
   <link rel="stylesheet" href="../../shared/cards.css">
 </head>
 <body>
   <header class="topbar">
+    <h1 class="sr-only">FreeCell</h1>
     <a class="icon-btn" href="../../" aria-label="Back to games">&#8249;</a>
     <div class="stats">
       <span id="deal-no">#1</span>
@@ -52,15 +55,13 @@
         <li>Almost every deal can be won. Deals are numbered like the classic game, so you can replay or share one.</li>
       </ul>
     </details>
-    <dl id="record" class="stats-list record"></dl>
-    <button class="btn wide" data-close>Close</button>
+    <dl id="record" class="stats-list"></dl>
   </dialog>
 
-  <dialog id="win">
+  <dialog id="win" data-end>
     <div class="banner">🎉 You won! 🎉</div>
     <dl id="win-stats" class="stats-list"></dl>
     <button class="btn primary wide" id="again-btn">New deal</button>
-    <a class="btn wide" href="../../">Back to games</a>
   </dialog>
 
   <script type="module" src="app.js"></script>

@@ -35,10 +35,6 @@ export function toast(message, ms = 2400) {
   toastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
-export function vibrate(pattern) {
-  navigator.vibrate?.(pattern);
-}
-
 // Fill a <dl> with [label, value] rows.
 export function fillStats(dl, rows) {
   dl.replaceChildren(...rows.flatMap(([k, v]) => {
@@ -48,10 +44,6 @@ export function fillStats(dl, rows) {
     dd.textContent = v;
     return [dt, dd];
   }));
-}
-
-export function registerServiceWorker(path = '../../sw.js') {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register(path).catch(() => {});
 }
 
 // Whole days since 1 Jan 2026 in the player's time zone; picks daily puzzles.

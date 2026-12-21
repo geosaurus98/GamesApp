@@ -2,16 +2,20 @@ import {
   SUIT_SETS, newGame, isRun, move, dealRow, bestTarget, findHint,
 } from './logic.js';
 import { createTable, nearestColumn, SUITS, isRed } from '../../shared/cards.js';
+import { load, store, formatTime, toast, fillStats } from '../../shared/util.js';
 import {
-  load, store, formatTime, toast, vibrate, fillStats, registerServiceWorker,
-} from '../../shared/util.js';
+  $, startPage, okToReplace, playClock, saveOnHide, undoKey,
+} from '../../shared/shell.js';
+import { firstFinish, firstMove, undoTo } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('spider');
 
 const SAVE_KEY = 'spider.save.v1';
 const RECORD_KEY = 'spider.record.v1';
 const SUITS_KEY = 'spider.suits.v1';
 const MAX_UNDO = 300;
 
-const $ = (id) => document.getElementById(id);
 const tableEl = $('table');
 const board = $('board');
 
@@ -28,9 +32,9 @@ const record = () => ({ ...load(RECORD_KEY, {}) });
 let L = null;
 function measure() {
   const W = Math.min(tableEl.clientWidth, 640);
-  const gap = Math.max(2, Math.round(W * 0.01));
+  const gap = W < 480 ? 2 : Math.round(W * 0.01); // ten columns: cards need every pixel
   const cw = Math.floor((W - gap * 11) / 10);
-  const ch = Math.round(cw * 1.45);
+  const ch = Math.round(cw * 1.55);
   const left = Math.round((W - (cw * 10 + gap * 9)) / 2);
   L = {
     W, H: tableEl.clientHeight, gap, cw, ch, left,
@@ -45,47 +49,41 @@ function measure() {
   board.style.setProperty('--corner', `${Math.round(cw * 0.42)}px`);
 }
 
-let table = null;
-const slots = { columns: [], done: [] };
-let dealsLabel = null;
+const table = createTable(board, {
+  getDrag: (id) => {
+    const loc = locate(id);
+    if (!loc) return null;
+    const col = state.tableau[loc.index];
+    return isRun(col, loc.card) ? col.slice(loc.card).map((c) => c.id) : null;
+  },
+  onTap: (id) => tap(id),
+  onDrop: (ids, cx, cy) => {
+    const from = locate(ids[0]);
+    if (!from || cy < L.tabY - L.gap * 2) return false;
+    const to = nearestColumn(cx, 10, L.colX, L.cw);
+    return act(() => move(state, from, to));
+  },
+});
 
-function build() {
-  board.replaceChildren();
-  table = createTable(board, {
-    getDrag: (id) => {
-      const loc = locate(id);
-      if (!loc) return null;
-      const col = state.tableau[loc.index];
-      return isRun(col, loc.card) ? col.slice(loc.card).map((c) => c.id) : null;
-    },
-    onTap: (id) => tap(id),
-    onDrop: (ids, cx, cy) => {
-      const from = locate(ids[0]);
-      if (!from || cy < L.tabY - L.gap * 2) return false;
-      const to = nearestColumn(cx, 10, L.colX, L.cw);
-      return act(() => move(state, from, to));
-    },
-  });
-  slots.columns = Array.from({ length: 10 }, () => {
-    const el = document.createElement('div');
-    el.className = 'slot';
-    board.append(el);
-    return el;
-  });
-  slots.done = Array.from({ length: 8 }, () => {
-    const el = document.createElement('div');
-    el.className = 'slot done-pile';
-    board.append(el);
-    return el;
-  });
-  dealsLabel = document.createElement('div');
-  dealsLabel.className = 'deals-left';
-  board.append(dealsLabel);
-  // Ids follow newGame's order (suit by suit, 13 ranks per copy), so every
-  // card's face is known even after its run has left the table.
+const addTo = (cls) => {
+  const el = document.createElement('div');
+  el.className = cls;
+  board.append(el);
+  return el;
+};
+const slots = {
+  columns: Array.from({ length: 10 }, () => addTo('slot')),
+  done: Array.from({ length: 8 }, () => addTo('slot done-pile')),
+};
+const dealsLabel = addTo('deals-left');
+for (let id = 0; id < 104; id++) table.addCard(id, 0, (id % 13) + 1);
+
+// Ids follow newGame's order (suit by suit, 13 ranks per copy), so every
+// card's face is known even after its run has left the table.
+function setFaces() {
   const suits = SUIT_SETS[state.suitCount];
   const perSuit = 104 / suits.length;
-  for (let id = 0; id < 104; id++) table.addCard(id, suits[Math.floor(id / perSuit)], (id % 13) + 1);
+  for (let id = 0; id < 104; id++) table.setFace(id, suits[Math.floor(id / perSuit)], (id % 13) + 1);
   built = state.suitCount;
 }
 
@@ -98,7 +96,7 @@ function locate(id) {
 }
 
 function render() {
-  if (built !== state.suitCount || !table) build();
+  if (built !== state.suitCount) setFaces();
   measure();
   const box = (el, x, y, w = L.cw) => {
     el.style.left = `${x}px`;
@@ -151,7 +149,7 @@ function render() {
     let y = L.tabY;
     col.forEach((c, k) => {
       table.show(c.id);
-      table.place(c.id, L.colX(index), y, 300 + k, c.up);
+      table.place(c.id, L.colX(index), y, 300 + k, c.up, `column ${index + 1}`);
       seen.add(c.id);
       y += c.up ? up : down;
     });
@@ -177,7 +175,7 @@ function act(mutate) {
     if (res.message) toast(res.message);
     return false;
   }
-  if (before.moves === 0) {
+  if (firstMove(state, before.moves)) {
     const r = record();
     const key = `s${state.suitCount}`;
     r[key] = { played: 0, won: 0, ...r[key] };
@@ -187,10 +185,10 @@ function act(mutate) {
   history.push(before);
   if (history.length > MAX_UNDO) history.shift();
   if (res.completed) {
-    vibrate([30, 40, 60]);
+    feedback('good');
     toast('Run complete! 🕷️');
   } else {
-    vibrate(8);
+    feedback('tap');
   }
   save();
   render();
@@ -213,21 +211,22 @@ function tap(id) {
 function undo() {
   const prev = history.pop();
   if (!prev) return;
-  state = prev;
+  state = undoTo(prev, state);
   save();
   render();
 }
 
 function onWin() {
-  vibrate([40, 60, 40, 60, 120]);
+  feedback('win');
   const r = record();
   const key = `s${state.suitCount}`;
   const rec = { played: 1, won: 0, ...r[key] };
-  rec.won++;
+  if (firstFinish(state)) rec.won++;
   const isBest = rec.best == null || state.elapsedMs < rec.best;
   if (isBest) rec.best = state.elapsedMs;
   r[key] = rec;
   store(RECORD_KEY, r);
+  save();
   fillStats($('win-stats'), [
     ['Suits', state.suitCount],
     ['Time', `${formatTime(state.elapsedMs)}${isBest ? ' ★ best!' : ''}`],
@@ -241,7 +240,6 @@ function startGame(suits = load(SUITS_KEY, 1)) {
   store(SUITS_KEY, suits);
   state = newGame(suits);
   history = [];
-  built = 0; // card faces depend on the suit mix
   save();
   render();
 }
@@ -268,12 +266,13 @@ function showHint() {
 
 // ---------- buttons & dialogs ----------
 
+const inProgress = () => state.moves > 0 && state.status === 'playing';
+
 $('undo-btn').addEventListener('click', undo);
 $('hint-btn').addEventListener('click', showHint);
 $('deal-btn').addEventListener('click', () => act(() => dealRow(state)));
 $('new-btn').addEventListener('click', () => {
-  if (state.moves > 0 && state.status === 'playing' && !confirm('Start a new game?')) return;
-  startGame();
+  if (okToReplace(inProgress())) startGame();
 });
 $('again-btn').addEventListener('click', () => {
   $('win').close();
@@ -291,41 +290,20 @@ $('menu-btn').addEventListener('click', () => {
 });
 for (const btn of document.querySelectorAll('[data-suits]')) {
   btn.addEventListener('click', () => {
+    if (!okToReplace(inProgress())) return;
     $('menu').close();
     startGame(Number(btn.dataset.suits));
   });
 }
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
-  });
-}
-document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-    e.preventDefault();
-    undo();
-  }
-});
+undoKey(undo);
 
 // ---------- timer ----------
 
-let lastTick = performance.now();
-setInterval(() => {
-  const now = performance.now();
-  if (state?.status === 'playing' && state.moves > 0 && document.visibilityState === 'visible') {
-    state.elapsedMs += now - lastTick;
-    $('timer').textContent = formatTime(state.elapsedMs);
-  }
-  lastTick = now;
-}, 500);
-document.addEventListener('visibilitychange', () => {
-  lastTick = performance.now();
-  if (state) save();
-});
-window.addEventListener('pagehide', () => state && save());
+playClock(
+  () => (state?.status === 'playing' && state.moves > 0 ? state : null),
+  () => { $('timer').textContent = formatTime(state.elapsedMs); },
+);
+saveOnHide(() => state && save());
 
 // ---------- start ----------
 
@@ -337,5 +315,3 @@ if (saved?.state?.tableau && saved.state.status === 'playing') {
 } else {
   startGame();
 }
-
-registerServiceWorker();

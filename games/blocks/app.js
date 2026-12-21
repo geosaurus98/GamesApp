@@ -1,7 +1,14 @@
 import {
   COLS, ROWS, TYPES, newGame, pieceCells, shift, rotate, softDrop, hardDrop, hold, update, ghostY, visibleRows,
 } from './logic.js';
-import { load, store, vibrate, registerServiceWorker } from '../../shared/util.js';
+import { load, store } from '../../shared/util.js';
+import {
+  $, startPage, arcadeOverlay, dialogOpen, okToReplace, saveOnHide,
+} from '../../shared/shell.js';
+import { recordGame } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('blocks');
 
 const SAVE_KEY = 'blocks.save.v1';
 const BEST_KEY = 'blocks.best.v1';
@@ -10,7 +17,6 @@ const COLORS = {
 };
 const CLEAR_NAMES = ['', 'Single', 'Double', 'Triple', 'Four rows!'];
 
-const $ = (id) => document.getElementById(id);
 const canvas = $('board');
 const ctx = canvas.getContext('2d');
 
@@ -121,12 +127,10 @@ function popup(text) {
   el.classList.add('show');
 }
 
-function showOverlay(title, text, button = false) {
-  $('overlay-title').textContent = title;
-  $('overlay-text').textContent = text;
-  $('overlay-btn').hidden = !button;
-  $('overlay').hidden = false;
-}
+const overlay = arcadeOverlay(() => {
+  if (state?.status === 'playing') resume();
+  else start(state?.startLevel ?? 1);
+});
 
 // ---------- game flow ----------
 
@@ -134,9 +138,9 @@ function afterLock(res) {
   if (!res) return;
   if (res.cleared) {
     popup(CLEAR_NAMES[res.cleared]);
-    vibrate(res.cleared === 4 ? [40, 40, 80] : 25);
+    feedback(res.cleared === 4 ? 'win' : 'good');
   } else if (res.locked || res.dropped) {
-    vibrate(6);
+    feedback('tap');
   }
   renderHud();
   if (state.status === 'over') gameOver();
@@ -152,9 +156,10 @@ function gameOver() {
   store(SAVE_KEY, null);
   renderHud();
   draw();
-  vibrate([80, 40, 120]);
-  showOverlay(isBest && state.score > 0 ? '★ New best!' : 'Game over',
-    `Score ${state.score.toLocaleString()} · ${state.lines} lines`, true);
+  feedback('lose');
+  recordGame('blocks');
+  overlay.show(isBest && state.score > 0 ? '★ New best!' : 'Game over',
+    `Score ${state.score.toLocaleString()} · ${state.lines} lines`, 'Play again', true);
 }
 
 let last = 0;
@@ -183,9 +188,10 @@ function act(name) {
 
 function start(level = 1) {
   state = newGame(Math.random, level);
+  store(SAVE_KEY, null);
   running = true;
   last = 0;
-  $('overlay').hidden = true;
+  overlay.hide();
   renderHud();
   draw();
 }
@@ -194,14 +200,14 @@ function pause() {
   if (!running) return;
   running = false;
   store(SAVE_KEY, state);
-  showOverlay('Paused', 'Tap to keep going');
+  overlay.show('Paused', `Score ${state.score.toLocaleString()}`, 'Keep going');
 }
 
 function resume() {
   if (!state || state.status !== 'playing') return;
   running = true;
   last = 0;
-  $('overlay').hidden = true;
+  overlay.hide();
 }
 
 // ---------- input: buttons with auto-repeat ----------
@@ -230,6 +236,10 @@ for (const btn of document.querySelectorAll('.controls button')) {
     };
     timer = setTimeout(loop, rep[0] || rep[1]);
   });
+  // From a keyboard or screen reader, one press is one move.
+  btn.addEventListener('click', (e) => {
+    if (e.detail === 0) act(btn.dataset.act);
+  });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, stop);
 }
 
@@ -237,7 +247,7 @@ for (const btn of document.querySelectorAll('.controls button')) {
 
 let g = null;
 $('board-wrap').addEventListener('pointerdown', (e) => {
-  if (e.target.closest('button')) return;
+  if (e.target.closest('button, a')) return;
   if (!running) {
     if (!state || state.status === 'over') return;
     if (state.status === 'playing') resume();
@@ -282,21 +292,20 @@ $('overlay').addEventListener('click', (e) => {
   if (e.target.closest('button')) return;
   if (!state) start();
 });
-$('overlay-btn').addEventListener('click', () => start(state?.startLevel ?? 1));
 
 const KEYS = {
   ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'rotate',
   x: 'rotate', z: 'rotateBack', ' ': 'drop', c: 'hold', Shift: 'hold',
 };
 document.addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog[open]')) return;
+  if (dialogOpen()) return;
   if (e.key === 'p' || e.key === 'Escape') {
     if (running) pause();
     else resume();
     return;
   }
   const name = KEYS[e.key];
-  if (!name) return;
+  if (!name || (e.key === ' ' && document.activeElement?.closest('button, a'))) return;
   e.preventDefault();
   if (!state) {
     start();
@@ -317,37 +326,28 @@ $('resume-btn').addEventListener('click', () => {
 });
 for (const btn of document.querySelectorAll('[data-start]')) {
   btn.addEventListener('click', () => {
+    if (!okToReplace(state?.status === 'playing')) return;
     $('menu').close();
     start(Number(btn.dataset.start));
   });
 }
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-$('menu').addEventListener('click', (e) => {
-  if (e.target === $('menu')) $('menu').close();
-});
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') pause();
 });
-window.addEventListener('pagehide', () => {
-  if (state?.status === 'playing') store(SAVE_KEY, state);
-});
+saveOnHide(() => state?.status === 'playing' && store(SAVE_KEY, state));
 
 // ---------- start ----------
 
 const saved = load(SAVE_KEY, null);
 if (saved?.board && saved.status === 'playing') {
   state = saved;
-  showOverlay('Paused', 'Tap to keep going');
+  overlay.show('Paused', `Score ${state.score.toLocaleString()}`, 'Keep going');
 } else {
   state = null;
-  showOverlay('Falling Blocks', 'Tap to start');
+  overlay.show('Falling Blocks', 'Fit the pieces together to clear rows', 'Start');
 }
 $('best').textContent = best.toLocaleString();
 resize();
 if (state) renderHud();
 requestAnimationFrame(frame);
-
-registerServiceWorker();

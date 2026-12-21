@@ -1,4 +1,4 @@
-/* Shared card table look for card games (FreeCell, Spider). Games set
+/* Card table for the solitaire games. Games set
    --cw / --ch (card size) on .board, and optionally --corner (rank size). */
 .stats {
   display: flex;
@@ -33,8 +33,7 @@
   color: rgba(255, 255, 255, 0.35);
   font-size: calc(var(--cw) * 0.5);
 }
-.slot.clickable { cursor: pointer; }
-.slot[hidden] { display: none; }
+.slot.deck { background: transparent; padding: 0; cursor: pointer; z-index: 0; }
 
 .card {
   position: absolute;
@@ -51,7 +50,7 @@
   touch-action: none;
   cursor: pointer;
 }
-.card.red { color: #d0212b; }
+.card.red { color: #c2171f; }
 .card .corner {
   position: absolute;
   top: calc(var(--cw) * 0.04);
@@ -78,10 +77,8 @@
 }
 .card.down > * { display: none; }
 .card.dragging { transition: none; z-index: 500 !important; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45); }
-.card.instant { transition: none; }
 .card.selected { box-shadow: 0 0 0 3px var(--accent), 0 4px 12px rgba(0, 0, 0, 0.4); transform-origin: center; }
 .card.blocked { filter: brightness(0.82); }
-.card.gone { opacity: 0; pointer-events: none; transition: transform 0.25s ease, opacity 0.25s ease; }
 .card.hint, .slot.hint { animation: hint 0.5s ease 3; }
 .card.nope { animation: nope 0.3s; }
 
@@ -101,7 +98,10 @@
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
   background: var(--surface);
 }
-.actions .btn[hidden] { display: none; }
 
-.record { margin-top: 14px; }
-.record:empty { display: none; }
+
+/* High contrast: outline every card and mark blocked ones by more than shade. */
+:root[data-contrast="high"] .table { background: #003d1f; }
+:root[data-contrast="high"] .card { box-shadow: 0 0 0 1.5px #000; }
+:root[data-contrast="high"] .slot { border-color: #fff; color: #fff; }
+:root[data-contrast="high"] .card.selected { box-shadow: 0 0 0 5px var(--accent), 0 0 0 7px #000; }

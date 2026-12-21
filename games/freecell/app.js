@@ -2,15 +2,19 @@ import {
   deal, randomDealNumber, move, bestTarget, autoStep, findHint, isRun, MAX_DEAL,
 } from './logic.js';
 import { createTable, nearestColumn, SUITS } from '../../shared/cards.js';
+import { load, store, formatTime, toast, fillStats } from '../../shared/util.js';
 import {
-  load, store, formatTime, toast, vibrate, fillStats, registerServiceWorker,
-} from '../../shared/util.js';
+  $, startPage, okToReplace, playClock, saveOnHide, undoKey,
+} from '../../shared/shell.js';
+import { firstFinish, firstMove, undoTo } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('freecell');
 
 const SAVE_KEY = 'freecell.save.v1';
 const RECORD_KEY = 'freecell.record.v1';
 const MAX_UNDO = 300;
 
-const $ = (id) => document.getElementById(id);
 const tableEl = $('table');
 const board = $('board');
 
@@ -111,12 +115,12 @@ function render() {
   slots.foundations.forEach((el, i) => size(el, L.colX(4 + i), L.topY));
   slots.cascades.forEach((el, i) => size(el, L.colX(i), L.tabY));
 
-  state.cells.forEach((c, i) => c && table.place(c.id, L.colX(i), L.topY, 10));
-  state.foundations.forEach((f, i) => f.forEach((c, k) => table.place(c.id, L.colX(4 + i), L.topY, k)));
+  state.cells.forEach((c, i) => c && table.place(c.id, L.colX(i), L.topY, 10, true, 'free cell'));
+  state.foundations.forEach((f, i) => f.forEach((c, k) => table.place(c.id, L.colX(4 + i), L.topY, k, true, 'home')));
   const room = L.H - L.tabY - L.ch - L.gap;
   state.cascades.forEach((col, i) => {
     const step = Math.min(L.ch * 0.3, col.length > 1 ? room / (col.length - 1) : L.ch);
-    col.forEach((c, k) => table.place(c.id, L.colX(i), L.tabY + k * step, 100 + k));
+    col.forEach((c, k) => table.place(c.id, L.colX(i), L.tabY + k * step, 100 + k, true, `column ${i + 1}`));
   });
 
   $('deal-no').textContent = `#${state.number}`;
@@ -131,14 +135,14 @@ window.addEventListener('resize', () => state && render());
 function commit(mutate) {
   const before = clone(state);
   if (!mutate()) return false;
-  if (before.moves === 0) {
+  if (firstMove(state, before.moves)) {
     const r = record();
     r.played++;
     store(RECORD_KEY, r);
   }
   history.push(before);
   if (history.length > MAX_UNDO) history.shift();
-  vibrate(8);
+  feedback('tap');
   save();
   render();
   scheduleAuto();
@@ -173,18 +177,19 @@ function undo() {
   clearTimeout(autoTimer);
   const prev = history.pop();
   if (!prev) return;
-  state = prev;
+  state = undoTo(prev, state);
   save();
   render();
 }
 
 function onWin() {
-  vibrate([40, 60, 40, 60, 120]);
+  feedback('win');
   const r = record();
-  r.won++;
+  if (firstFinish(state)) r.won++;
   const isBest = r.best == null || state.elapsedMs < r.best;
   if (isBest) r.best = state.elapsedMs;
   store(RECORD_KEY, r);
+  save();
   fillStats($('win-stats'), [
     ['Deal', `#${state.number}`],
     ['Time', `${formatTime(state.elapsedMs)}${isBest ? ' ★ best!' : ''}`],
@@ -224,8 +229,7 @@ const inProgress = () => state.moves > 0 && state.status === 'playing';
 $('undo-btn').addEventListener('click', undo);
 $('hint-btn').addEventListener('click', showHint);
 $('new-btn').addEventListener('click', () => {
-  if (inProgress() && !confirm('Deal a new game?')) return;
-  startGame();
+  if (okToReplace(inProgress())) startGame();
 });
 $('again-btn').addEventListener('click', () => {
   $('win').close();
@@ -240,55 +244,32 @@ $('menu-btn').addEventListener('click', () => {
   $('menu').showModal();
 });
 $('random-btn').addEventListener('click', () => {
+  if (!okToReplace(inProgress())) return;
   $('menu').close();
   startGame();
 });
 $('pick-btn').addEventListener('click', () => {
   const n = Number(prompt('Deal number (1 to 1,000,000):', String(state.number)));
-  if (!Number.isInteger(n) || n < 1 || n > MAX_DEAL) return;
+  if (!Number.isInteger(n) || n < 1 || n > MAX_DEAL || !okToReplace(inProgress())) return;
   $('menu').close();
   startGame(n);
 });
 $('restart-btn').addEventListener('click', () => {
   $('menu').close();
   history.push(clone(state));
-  const elapsed = state.elapsedMs;
-  state = deal(state.number);
-  state.elapsedMs = elapsed;
+  state = undoTo(deal(state.number), state);
   save();
   render();
 });
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
-  });
-}
-document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-    e.preventDefault();
-    undo();
-  }
-});
+undoKey(undo);
 
 // ---------- timer ----------
 
-let lastTick = performance.now();
-setInterval(() => {
-  const now = performance.now();
-  if (state?.status === 'playing' && state.moves > 0 && document.visibilityState === 'visible') {
-    state.elapsedMs += now - lastTick;
-    $('timer').textContent = formatTime(state.elapsedMs);
-  }
-  lastTick = now;
-}, 500);
-document.addEventListener('visibilitychange', () => {
-  lastTick = performance.now();
-  if (state) save();
-});
-window.addEventListener('pagehide', () => state && save());
+playClock(
+  () => (state?.status === 'playing' && state.moves > 0 ? state : null),
+  () => { $('timer').textContent = formatTime(state.elapsedMs); },
+);
+saveOnHide(() => state && save());
 
 // ---------- start ----------
 
@@ -302,5 +283,3 @@ if (saved?.state?.cascades && saved.state.status === 'playing') {
 } else {
   startGame();
 }
-
-registerServiceWorker();

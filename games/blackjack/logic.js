@@ -202,19 +202,20 @@ export function bestPlay(cards, upcard, { double: mayDouble = true, split: maySp
   }
   if (soft && total <= 21) {
     if (total >= 20) return 'stand';
-    if (total === 19) return up === 6 ? dbl('stand') : 'stand';
+    if (total === 19) return 'stand';
     if (total === 18) {
-      if (up <= 6) return dbl('stand');
+      if (up >= 3 && up <= 6) return dbl('stand');
       return up <= 8 ? 'stand' : 'hit';
     }
     if (total === 17) return up >= 3 && up <= 6 ? dbl('hit') : 'hit';
     if (total >= 15) return up >= 4 && up <= 6 ? dbl('hit') : 'hit';
+    if (total === 12) return 'hit'; // two Aces that can't be split
     return up >= 5 && up <= 6 ? dbl('hit') : 'hit';
   }
   if (total >= 17) return 'stand';
   if (total >= 13) return up <= 6 ? 'stand' : 'hit';
   if (total === 12) return up >= 4 && up <= 6 ? 'stand' : 'hit';
-  if (total === 11) return dbl('hit');
+  if (total === 11) return up <= 10 ? dbl('hit') : 'hit';
   if (total === 10) return up <= 9 ? dbl('hit') : 'hit';
   if (total === 9) return up >= 3 && up <= 6 ? dbl('hit') : 'hit';
   return 'hit';

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5c518">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -11,10 +11,14 @@
   <link rel="icon" href="../../icons/icon-192.png">
   <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
   <title>Bananagrams</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
+  <link rel="stylesheet" href="../../shared/game.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
+    <h1 class="sr-only">Bananagrams</h1>
     <a class="icon-btn" href="../../" aria-label="Back to games">&#8249;</a>
     <div class="stats">
       <span id="timer" aria-label="Time">0:00</span>
@@ -25,18 +29,18 @@
 
   <div class="board-wrap">
     <main id="board-scroll" class="board-scroll">
-      <div id="board" class="board"></div>
+      <div id="board" class="board" role="group" aria-label="Board"></div>
     </main>
     <div id="status" class="status" aria-live="polite"></div>
     <div class="zoom">
       <button id="zoom-in" aria-label="Zoom in">+</button>
       <button id="zoom-out" aria-label="Zoom out">&minus;</button>
-      <button id="center-btn" aria-label="Center board">&#9678;</button>
+      <button id="center-btn" aria-label="Centre board">&#9678;</button>
     </div>
   </div>
 
   <footer class="tray">
-    <div id="rack" class="rack" aria-label="Your tiles"></div>
+    <div id="rack" class="rack" role="group" aria-label="Your tiles"></div>
     <div class="actions">
       <button id="dump-btn" class="btn">Dump</button>
       <button id="shuffle-btn" class="btn">Shuffle</button>
@@ -68,14 +72,12 @@
         <li>Pinch or use + / &minus; to zoom. Drag empty space to move around.</li>
       </ul>
     </details>
-    <button class="btn wide" id="menu-close">Close</button>
   </dialog>
 
-  <dialog id="win">
-    <div class="win-banner">🍌 Bananas! 🍌</div>
-    <dl id="win-stats" class="win-stats"></dl>
+  <dialog id="win" data-end>
+    <div class="banner">🍌 Bananas! 🍌</div>
+    <dl id="win-stats" class="stats-list"></dl>
     <button class="btn primary wide" id="win-again">Play again</button>
-    <a class="btn wide" href="../../">Back to games</a>
   </dialog>
 
   <div id="loading" class="loading">Loading dictionary…</div>

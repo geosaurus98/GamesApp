@@ -121,15 +121,17 @@ export function newGame(levelKey = 'easy', rng = Math.random) {
 export const isGiven = (state, i) => state.puzzle[i] !== 0;
 export const isWrong = (state, i) => state.values[i] !== 0 && state.values[i] !== state.solution[i];
 
-// Place a number. Clears that number from the notes of every peer.
-export function setValue(state, i, v) {
+// Place a number and clear it from the notes of every peer. With `checked`
+// (mistakes are shown) only a right number tidies notes; without it every
+// number does, so the notes don't give away which ones are right.
+export function setValue(state, i, v, checked = true) {
   if (state.status !== 'playing' || isGiven(state, i)) return { changed: false };
   if (state.values[i] === v) return { changed: false };
   state.values[i] = v;
   state.notes[i] = 0;
   const wrong = v !== state.solution[i];
   if (wrong) state.mistakes++;
-  else for (const p of PEERS[i]) state.notes[p] &= ~(1 << v);
+  if (!wrong || !checked) for (const p of PEERS[i]) state.notes[p] &= ~(1 << v);
   const won = state.values.every((x, k) => x === state.solution[k]);
   if (won) state.status = 'won';
   return { changed: true, wrong, won };
@@ -166,11 +168,26 @@ export function hint(state, selected = -1, rng = Math.random) {
   return i;
 }
 
-// How many of each digit are placed correctly (for dimming finished digits).
-export function digitCounts(state) {
+// Whether these nine cells are finished: all right when mistakes are shown,
+// otherwise just nine different numbers.
+export function groupDone(state, cells, checked = true) {
+  if (checked) return cells.every((k) => state.values[k] === state.solution[k]);
+  return new Set(cells.map((k) => state.values[k]).filter(Boolean)).size === 9;
+}
+
+// Take back a move. Mistakes made and hints used stay counted.
+export function restore(state, snapshot) {
+  state.values = [...snapshot.values];
+  state.notes = [...snapshot.notes];
+  state.status = 'playing';
+}
+
+// How many of each digit are placed (for dimming finished digits). Only right
+// ones count when mistakes are shown.
+export function digitCounts(state, checked = true) {
   const counts = new Array(10).fill(0);
   state.values.forEach((v, i) => {
-    if (v && v === state.solution[i]) counts[v]++;
+    if (v && (!checked || v === state.solution[i])) counts[v]++;
   });
   return counts;
 }
