@@ -7,6 +7,7 @@ import {
 } from '../../shared/shell.js';
 import { recordGame } from '../../shared/stats.js';
 import { feedback } from '../../shared/feedback.js';
+import { COLOURS, shapeOf } from '../../shared/pegs.js';
 
 startPage('mastermind');
 
@@ -14,17 +15,10 @@ const SAVE_KEY = 'mastermind.save.v1';
 const BEST_KEY = 'mastermind.best.v1'; // { level: fewest guesses }
 const LEVEL_KEY = 'mastermind.level.v1';
 
-// Each colour has its own shape too (hidden if symbols are off in Settings).
-const COLOURS = [
-  ['Red', '●'], ['Blue', '▲'], ['Green', '■'], ['Yellow', '★'],
-  ['Purple', '◆'], ['Orange', '✚'], ['Cyan', '♥'], ['Brown', '☾'],
-];
-
 let state = null;
 let selected = 0; // space in the current row that the next colour goes in
 
 const save = () => store(SAVE_KEY, { state });
-const symbols = () => document.documentElement.dataset.symbols === 'on';
 
 // ---------- rendering ----------
 
@@ -33,7 +27,7 @@ function peg(colour, tag = 'span') {
   el.className = 'peg';
   if (colour !== null) {
     el.classList.add('filled', `c${colour}`);
-    el.textContent = symbols() ? COLOURS[colour][1] : '';
+    el.textContent = shapeOf(colour);
   }
   return el;
 }

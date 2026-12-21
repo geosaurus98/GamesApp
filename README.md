@@ -87,6 +87,9 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
 - **Sliding Puzzle**: slide tiles into order on 3×3, 4×4 or 5×5, with plain
   numbers or your own photo. Every shuffle can be solved. Best moves and
   times per size.
+- **Colour Flood**: turn the whole board one colour from the top-left corner.
+  Three sizes, every board winnable within its move limit, and your fewest
+  moves per size.
 
 ## Put it on your phone
 

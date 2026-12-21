@@ -1,7 +1,7 @@
 // Offline support: serve from cache, refresh the cache in the background.
 // Bump VERSION when the file list changes. tests/offline.test.mjs fails if a
 // file is missing from the list.
-const VERSION = 'v20';
+const VERSION = 'v21';
 const CACHE = `gamesapp-${VERSION}`;
 const ASSETS = [
   './',
@@ -34,6 +34,8 @@ const ASSETS = [
   './shared/games.js',
   './shared/keyboard.js',
   './shared/settings.js',
+  './shared/pegs.css',
+  './shared/pegs.js',
   './shared/shell.js',
   './shared/stats.js',
   './shared/theme.css',
@@ -88,6 +90,11 @@ const ASSETS = [
   './games/sliding-puzzle/style.css',
   './games/sliding-puzzle/app.js',
   './games/sliding-puzzle/logic.js',
+  './games/colour-flood/',
+  './games/colour-flood/index.html',
+  './games/colour-flood/style.css',
+  './games/colour-flood/app.js',
+  './games/colour-flood/logic.js',
   './games/sudoku/',
   './games/sudoku/index.html',
   './games/sudoku/style.css',

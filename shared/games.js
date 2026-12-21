@@ -9,6 +9,7 @@ import { formatTime } from './util.js';
 import { LEVELS as CODE_LEVELS } from '../games/mastermind/logic.js';
 import { LEVELS as LIGHT_LEVELS, parText } from '../games/lights-out/logic.js';
 import { LEVELS as PICTURE_LEVELS } from '../games/nonograms/logic.js';
+import { LEVELS as FLOOD_LEVELS } from '../games/colour-flood/logic.js';
 import { RANKS, maxScore, rankFor, DONE_RANK } from '../games/spelling-hive/logic.js';
 
 export const CATEGORIES = ['Words', 'Cards', 'Puzzles', 'Board', 'Arcade'];
@@ -255,6 +256,19 @@ export const GAMES = [
       const best = get('slide.best.v1') ?? {};
       const note = Object.keys(best).map((n) => `${n}×${n} ${best[n].moves} moves ${formatTime(best[n].ms)}`).join(' · ');
       return { ...counted(get, this.id), note: note && `Best: ${note}` };
+    },
+  },
+  {
+    id: 'colour-flood', name: 'Colour Flood', emoji: '🎨', category: 'Puzzles', prefix: 'flood.',
+    desc: 'Fill the board with one colour before the moves run out.',
+    progress(get) {
+      const s = get('flood.save.v1')?.state;
+      return s?.status === 'playing' && s.used > 0 ? `${FLOOD_LEVELS[s.level].label} · ${s.used} of ${plural(s.limit, 'move')}` : null;
+    },
+    stats(get) {
+      const best = get('flood.best.v1') ?? {};
+      const note = Object.entries(FLOOD_LEVELS).filter(([k]) => best[k]).map(([k, l]) => `${l.label} ${best[k]}`).join(' · ');
+      return { ...counted(get, this.id), note: note && `Fewest moves: ${note}` };
     },
   },
   {

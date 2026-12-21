@@ -196,6 +196,17 @@ test('sliding puzzle: progress and bests on the home and stats pages', () => {
   assert.equal(row.note, 'Best: 3×3 40 moves 1:01');
 });
 
+test('colour flood: progress and fewest moves on the home and stats pages', () => {
+  const get = from({
+    'flood.save.v1': { state: { level: 'hard', status: 'playing', used: 4, limit: 31 } },
+    'flood.best.v1': { easy: 14 },
+    'app.stats.v1': { games: { 'colour-flood': { played: 5, won: 3 } } },
+  });
+  assert.equal(continueList(get)[0].note, 'Hard · 4 of 31 moves');
+  const row = allStats(get, 0).rows.find((r) => r.game.id === 'colour-flood');
+  assert.deepEqual([row.played, row.won, row.note], [5, 3, 'Fewest moves: Easy 14']);
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {
