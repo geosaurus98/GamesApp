@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5c518">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+  <title>Sliding Puzzle</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
+  <link rel="stylesheet" href="../../shared/game.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="../../" aria-label="Back to games">&#8249;</a>
+    <h1>Sliding Puzzle</h1>
+    <button id="menu-btn" class="icon-btn" aria-label="Menu">&#9776;</button>
+  </header>
+
+  <div class="hud">
+    <span id="level"></span>
+    <span id="moves"></span>
+    <span id="timer" title="Time">0:00</span>
+  </div>
+
+  <main id="play" class="wrap">
+    <div id="board" class="board" role="group" aria-label="Puzzle"></div>
+    <p class="hint">Tap a tile in line with the gap, or swipe</p>
+  </main>
+
+  <footer class="actions">
+    <button id="photo-btn" class="btn">Use a photo</button>
+    <button id="new-btn" class="btn primary">New</button>
+  </footer>
+  <input id="photo-file" type="file" accept="image/*" hidden>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <dialog id="menu">
+    <h2>Sliding Puzzle</h2>
+    <button class="btn primary wide" data-level="3">3 × 3 <small>8 tiles</small></button>
+    <button class="btn primary wide" data-level="4">4 × 4 <small>15 tiles</small></button>
+    <button class="btn primary wide" data-level="5">5 × 5 <small>24 tiles</small></button>
+    <button class="btn wide" id="numbers-btn">Back to plain numbers</button>
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>Put the tiles in order, 1 first, with the gap in the bottom corner.</li>
+        <li>Tap any tile in the same row or column as the gap to slide it, along with the ones between.</li>
+        <li>You can use your own photo. It stays on this phone, and each tile keeps a small number.</li>
+      </ul>
+    </details>
+    <dl id="bests" class="stats-list"></dl>
+  </dialog>
+
+  <dialog id="result" data-end>
+    <div id="result-banner" class="banner"></div>
+    <dl id="result-stats" class="stats-list"></dl>
+    <button class="btn primary wide" id="again-btn">Play again</button>
+    <button class="btn wide" id="level-btn">Change size</button>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

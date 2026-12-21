@@ -185,6 +185,17 @@ test('nonograms: progress and best times on the home and stats pages', () => {
   assert.equal(row.note, 'Best: Small 0:30 · Random 1:30');
 });
 
+test('sliding puzzle: progress and bests on the home and stats pages', () => {
+  const get = from({
+    'slide.save.v1': { state: { size: 4, status: 'playing', moves: 12 } },
+    'slide.best.v1': { 3: { moves: 40, ms: 61000 } },
+    'app.stats.v1': { games: { 'sliding-puzzle': { played: 2, won: 1 } } },
+  });
+  assert.equal(continueList(get)[0].note, '4 × 4 · 12 moves');
+  const row = allStats(get, 0).rows.find((r) => r.game.id === 'sliding-puzzle');
+  assert.equal(row.note, 'Best: 3×3 40 moves 1:01');
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

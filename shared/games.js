@@ -245,6 +245,19 @@ export const GAMES = [
     },
   },
   {
+    id: 'sliding-puzzle', name: 'Sliding Puzzle', emoji: '🧩', category: 'Puzzles', prefix: 'slide.',
+    desc: 'Slide the tiles into order. Use your own photo too.',
+    progress(get) {
+      const s = get('slide.save.v1')?.state;
+      return s?.status === 'playing' && s.moves > 0 ? `${s.size} × ${s.size} · ${plural(s.moves, 'move')}` : null;
+    },
+    stats(get) {
+      const best = get('slide.best.v1') ?? {};
+      const note = Object.keys(best).map((n) => `${n}×${n} ${best[n].moves} moves ${formatTime(best[n].ms)}`).join(' · ');
+      return { ...counted(get, this.id), note: note && `Best: ${note}` };
+    },
+  },
+  {
     id: '2048', name: '2048', emoji: '🧮', category: 'Puzzles', prefix: '2048.',
     desc: 'Swipe and merge numbers to reach 2048.',
     progress(get) {

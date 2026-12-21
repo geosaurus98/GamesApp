@@ -1,7 +1,7 @@
 // Offline support: serve from cache, refresh the cache in the background.
 // Bump VERSION when the file list changes. tests/offline.test.mjs fails if a
 // file is missing from the list.
-const VERSION = 'v19';
+const VERSION = 'v20';
 const CACHE = `gamesapp-${VERSION}`;
 const ASSETS = [
   './',
@@ -83,6 +83,11 @@ const ASSETS = [
   './games/nonograms/app.js',
   './games/nonograms/logic.js',
   './games/nonograms/pictures.js',
+  './games/sliding-puzzle/',
+  './games/sliding-puzzle/index.html',
+  './games/sliding-puzzle/style.css',
+  './games/sliding-puzzle/app.js',
+  './games/sliding-puzzle/logic.js',
   './games/sudoku/',
   './games/sudoku/index.html',
   './games/sudoku/style.css',
