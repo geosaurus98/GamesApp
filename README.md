@@ -81,6 +81,15 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
 - **Lights Out**: tap to flip a light and its neighbours until all are off.
   Every puzzle can be solved. Three levels with a par to aim for, undo,
   restart and best results.
+- **Nonograms**: fill squares from the row and column numbers to reveal a
+  picture. Small and big hand-drawn pictures plus random puzzles, none of
+  which need guessing. Drag to paint, undo and best times.
+- **Sliding Puzzle**: slide tiles into order on 3×3, 4×4 or 5×5, with plain
+  numbers or your own photo. Every shuffle can be solved. Best moves and
+  times per size.
+- **Colour Flood**: turn the whole board one colour from the top-left corner.
+  Three sizes, every board winnable within its move limit, and your fewest
+  moves per size.
 
 ## Put it on your phone
 

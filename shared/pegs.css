@@ -1,0 +1,10 @@
+/* The coloured pieces of Mastermind and Colour Flood. Each class sets --c, and
+   --ink for a symbol on top; shared/pegs.js has the names and shapes. */
+.c0 { --c: #c9252b; --ink: #fff; }
+.c1 { --c: #1e63d6; --ink: #fff; }
+.c2 { --c: #1a7f37; --ink: #fff; }
+.c3 { --c: #f5c518; --ink: #2b2418; }
+.c4 { --c: #7c3aed; --ink: #fff; }
+.c5 { --c: #fb8c1e; --ink: #2b2418; }
+.c6 { --c: #4fd0e0; --ink: #12333a; }
+.c7 { --c: #7a4a21; --ink: #fff; }

@@ -8,6 +8,8 @@ import { liveStreak, STATS_KEY } from './stats.js';
 import { formatTime } from './util.js';
 import { LEVELS as CODE_LEVELS } from '../games/mastermind/logic.js';
 import { LEVELS as LIGHT_LEVELS, parText } from '../games/lights-out/logic.js';
+import { LEVELS as PICTURE_LEVELS } from '../games/nonograms/logic.js';
+import { LEVELS as FLOOD_LEVELS } from '../games/colour-flood/logic.js';
 import { RANKS, maxScore, rankFor, DONE_RANK } from '../games/spelling-hive/logic.js';
 
 export const CATEGORIES = ['Words', 'Cards', 'Puzzles', 'Board', 'Arcade'];
@@ -228,6 +230,45 @@ export const GAMES = [
       const note = Object.entries(LIGHT_LEVELS).filter(([k]) => best[k])
         .map(([k, l]) => `${l.label} ${parText(best[k].over)} ${formatTime(best[k].ms)}`).join(' · ');
       return { ...counted(get, this.id), note: note && `Best: ${note}` };
+    },
+  },
+  {
+    id: 'nonograms', name: 'Nonograms', emoji: '🖼️', category: 'Puzzles', prefix: 'nonograms.',
+    desc: 'Use the numbers to reveal a hidden picture.',
+    progress(get) {
+      const s = get('nonograms.save.v1')?.state;
+      const n = s?.status === 'playing' ? s.marks.filter((m) => m === 1).length : 0;
+      return n ? `${PICTURE_LEVELS[s.level].label} · ${plural(n, 'square')} filled` : null;
+    },
+    stats(get) {
+      const note = bestTimes(get('nonograms.best.v1'), Object.entries(PICTURE_LEVELS).map(([k, l]) => [k, l.label.split(' ')[0]]));
+      return { ...counted(get, this.id), note: note && `Best: ${note}` };
+    },
+  },
+  {
+    id: 'sliding-puzzle', name: 'Sliding Puzzle', emoji: '🧩', category: 'Puzzles', prefix: 'slide.',
+    desc: 'Slide the tiles into order. Use your own photo too.',
+    progress(get) {
+      const s = get('slide.save.v1')?.state;
+      return s?.status === 'playing' && s.moves > 0 ? `${s.size} × ${s.size} · ${plural(s.moves, 'move')}` : null;
+    },
+    stats(get) {
+      const best = get('slide.best.v1') ?? {};
+      const note = Object.keys(best).map((n) => `${n}×${n} ${best[n].moves} moves ${formatTime(best[n].ms)}`).join(' · ');
+      return { ...counted(get, this.id), note: note && `Best: ${note}` };
+    },
+  },
+  {
+    id: 'colour-flood', name: 'Colour Flood', emoji: '🎨', category: 'Puzzles', prefix: 'flood.',
+    desc: 'Fill the board with one colour before the moves run out.',
+    progress(get) {
+      const s = get('flood.save.v1')?.state;
+      return s?.status === 'playing' && s.used > 0 ? `${FLOOD_LEVELS[s.level].label} · ${s.used} of ${plural(s.limit, 'move')}` : null;
+    },
+    stats(get) {
+      const best = get('flood.best.v1') ?? {};
+      const note = Object.entries(FLOOD_LEVELS).filter(([k]) => best[k]).map(([k, l]) => `${l.label} ${best[k]}`).join(' · ');
+      return { ...counted(get, this.id), note: note && `Fewest moves: ${note}` };
     },
   },
   {

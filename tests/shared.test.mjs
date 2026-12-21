@@ -174,6 +174,39 @@ test('lights out: progress and best results on the home and stats pages', () => 
   assert.deepEqual([row.played, row.won, row.note], [3, 2, 'Best: Easy Par 0:12 · Hard +4 1:30']);
 });
 
+test('nonograms: progress and best times on the home and stats pages', () => {
+  const get = from({
+    'nonograms.save.v1': { state: { level: 'big', status: 'playing', marks: [1, -1, 1, 0] } },
+    'nonograms.best.v1': { small: 30000, random: 90000 },
+    'app.stats.v1': { games: { nonograms: { played: 3, won: 2 } } },
+  });
+  assert.equal(continueList(get)[0].note, 'Big pictures · 2 squares filled');
+  const row = allStats(get, 0).rows.find((r) => r.game.id === 'nonograms');
+  assert.equal(row.note, 'Best: Small 0:30 · Random 1:30');
+});
+
+test('sliding puzzle: progress and bests on the home and stats pages', () => {
+  const get = from({
+    'slide.save.v1': { state: { size: 4, status: 'playing', moves: 12 } },
+    'slide.best.v1': { 3: { moves: 40, ms: 61000 } },
+    'app.stats.v1': { games: { 'sliding-puzzle': { played: 2, won: 1 } } },
+  });
+  assert.equal(continueList(get)[0].note, '4 × 4 · 12 moves');
+  const row = allStats(get, 0).rows.find((r) => r.game.id === 'sliding-puzzle');
+  assert.equal(row.note, 'Best: 3×3 40 moves 1:01');
+});
+
+test('colour flood: progress and fewest moves on the home and stats pages', () => {
+  const get = from({
+    'flood.save.v1': { state: { level: 'hard', status: 'playing', used: 4, limit: 31 } },
+    'flood.best.v1': { easy: 14 },
+    'app.stats.v1': { games: { 'colour-flood': { played: 5, won: 3 } } },
+  });
+  assert.equal(continueList(get)[0].note, 'Hard · 4 of 31 moves');
+  const row = allStats(get, 0).rows.find((r) => r.game.id === 'colour-flood');
+  assert.deepEqual([row.played, row.won, row.note], [5, 3, 'Fewest moves: Easy 14']);
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

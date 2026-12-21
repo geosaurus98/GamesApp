@@ -41,13 +41,14 @@ Good for daily puzzles. Most can generate unlimited levels from code.
 | **2048** | Swipe to slide numbered tiles; matching tiles merge. Reach 2048 (then keep going). | 🟢 | ✅ |
 | **Sudoku** | 9×9 classic with pencil marks, mistake highlighting and Easy → Expert levels. | 🟡 | ✅ |
 | **Minesweeper** | Tap to reveal, long-press to flag. Three board sizes; the first tap is always safe. (Later: a no-guess mode.) | 🟢 | ✅ |
-| **Nonograms (Picross)** | Use row and column number clues to fill in squares and reveal a pixel picture. | 🟡 | 💡 |
+| **Nonograms (Picross)** | Use row and column number clues to fill in squares and reveal a pixel picture. | 🟡 | ✅ |
 | **KenKen-style Math Grid** | Fill a grid so each row and column has each number once, and cages hit their target sums or products. | 🟡 | 💡 |
 | **Lights Out** | Tapping a light toggles it and its neighbours. Turn them all off. | 🟢 | ✅ |
-| **Sliding Puzzle** | Classic 15-puzzle, with an option to use your own photo. | 🟢 | 💡 |
+| **Sliding Puzzle** | Classic 15-puzzle, with an option to use your own photo. | 🟢 | ✅ |
 | **Flow Connect** | Draw pipes to join matching coloured dots so every square is filled and no pipes cross. | 🟡 | 💡 |
 | **Tents & Trees / Star Battle** | Small logic grids with one simple placement rule. Great daily puzzles. | 🟡 | 💡 |
 | **24** | Use four numbers and + − × ÷ to make 24. Quick rounds against the clock. | 🟢 | 💡 |
+| **Colour Flood** | Turn the whole board one colour from the corner before the moves run out. | 🟢 | ✅ |
 | **Mastermind** | Crack a hidden colour code; get peg feedback after each guess. | 🟢 | ✅ |
 
 ## Card games
