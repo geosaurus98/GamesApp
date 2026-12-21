@@ -1,0 +1,110 @@
+.status {
+  padding: 8px 12px 4px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  place-items: safe center;
+  padding: 4px 8px;
+}
+
+.rows {
+  /* Big enough to tap, small enough for every row to fit a phone screen. */
+  --peg: clamp(28px, calc((100dvh - 260px) / var(--count, 10) - 8px), 44px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border-radius: 10px;
+}
+.row.active { background: var(--soft); }
+.num {
+  width: 20px;
+  text-align: right;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.peg {
+  width: var(--peg);
+  height: var(--peg);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px dashed var(--muted);
+  border-radius: 50%;
+  background: transparent;
+  font-size: calc(var(--peg) * 0.46);
+  line-height: 1;
+}
+button.peg { cursor: pointer; }
+.peg.selected { outline: 3px solid var(--text); outline-offset: 1px; }
+.peg.filled {
+  border: 2px solid rgba(0, 0, 0, 0.35);
+  background: var(--c);
+  color: var(--ink);
+}
+:root[data-contrast="high"] .peg.filled { border-color: var(--line); }
+
+.c0 { --c: #c9252b; --ink: #fff; }
+.c1 { --c: #1e63d6; --ink: #fff; }
+.c2 { --c: #1a7f37; --ink: #fff; }
+.c3 { --c: #f5c518; --ink: #2b2418; }
+.c4 { --c: #7c3aed; --ink: #fff; }
+.c5 { --c: #fb8c1e; --ink: #2b2418; }
+.c6 { --c: #4fd0e0; --ink: #12333a; }
+.c7 { --c: #7a4a21; --ink: #fff; }
+
+/* One mark per peg of the answer, in a small grid beside the guess. */
+.marks {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 2), 12px);
+  gap: 3px;
+  width: 42px;
+}
+.marks i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.marks .exact { background: var(--text); }
+.marks .near { border: 3px solid var(--text); }
+.marks .none { width: 4px; height: 4px; margin: 4px; background: var(--line); }
+
+.palette {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 6px 0;
+}
+.palette .peg { --peg: min(46px, calc((100vw - 12px) / var(--colours, 6) - 4px)); }
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 8px 12px 12px;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.secret {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.secret .peg { --peg: 40px; }
