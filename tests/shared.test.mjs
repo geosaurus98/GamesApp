@@ -163,6 +163,17 @@ test('mastermind: progress and fewest guesses on the home and stats pages', () =
   assert.deepEqual([row.played, row.won, row.note], [4, 2, 'Fewest guesses: Easy 3 · Hard 7']);
 });
 
+test('lights out: progress and best results on the home and stats pages', () => {
+  const get = from({
+    'lightsout.save.v1': { state: { level: 'medium', status: 'playing', history: [3] } },
+    'lightsout.best.v1': { easy: { over: 0, ms: 12000 }, hard: { over: 4, ms: 90000 } },
+    'app.stats.v1': { games: { 'lights-out': { played: 3, won: 2 } } },
+  });
+  assert.equal(continueList(get)[0].note, 'Medium · 1 move');
+  const row = allStats(get, 0).rows.find((r) => r.game.id === 'lights-out');
+  assert.deepEqual([row.played, row.won, row.note], [3, 2, 'Best: Easy Par 0:12 · Hard +4 1:30']);
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

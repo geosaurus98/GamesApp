@@ -7,6 +7,7 @@
 import { liveStreak, STATS_KEY } from './stats.js';
 import { formatTime } from './util.js';
 import { LEVELS as CODE_LEVELS } from '../games/mastermind/logic.js';
+import { LEVELS as LIGHT_LEVELS, parText } from '../games/lights-out/logic.js';
 import { RANKS, maxScore, rankFor, DONE_RANK } from '../games/spelling-hive/logic.js';
 
 export const CATEGORIES = ['Words', 'Cards', 'Puzzles', 'Board', 'Arcade'];
@@ -212,6 +213,21 @@ export const GAMES = [
       const best = get('mastermind.best.v1') ?? {};
       const note = Object.entries(CODE_LEVELS).filter(([k]) => best[k]).map(([k, l]) => `${l.label} ${best[k]}`).join(' · ');
       return { ...counted(get, this.id), note: note && `Fewest guesses: ${note}` };
+    },
+  },
+  {
+    id: 'lights-out', name: 'Lights Out', emoji: '💡', category: 'Puzzles', prefix: 'lightsout.',
+    desc: 'Tap to flip lights until every one is off.',
+    progress(get) {
+      const s = get('lightsout.save.v1')?.state;
+      const n = s?.status === 'playing' ? s.history.length : 0;
+      return n ? `${LIGHT_LEVELS[s.level].label} · ${plural(n, 'move')}` : null;
+    },
+    stats(get) {
+      const best = get('lightsout.best.v1') ?? {};
+      const note = Object.entries(LIGHT_LEVELS).filter(([k]) => best[k])
+        .map(([k, l]) => `${l.label} ${parText(best[k].over)} ${formatTime(best[k].ms)}`).join(' · ');
+      return { ...counted(get, this.id), note: note && `Best: ${note}` };
     },
   },
   {

@@ -78,6 +78,9 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
 - **Mastermind**: crack a hidden colour code from the clues after each guess.
   Easy, Classic and Hard, a shape on every colour, and your fewest guesses
   per level.
+- **Lights Out**: tap to flip a light and its neighbours until all are off.
+  Every puzzle can be solved. Three levels with a par to aim for, undo,
+  restart and best results.
 
 ## Put it on your phone
 
