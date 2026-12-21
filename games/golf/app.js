@@ -1,4 +1,6 @@
-import { deal, canPlay, play, draw, cardsLeft, score, playable } from './logic.js';
+import {
+  deal, canPlay, play, draw, cardsLeft, score, playable, setWrap, upgradeRecord, average,
+} from './logic.js';
 import { createTable, deckButton } from '../../shared/cards.js';
 import { load, store, toast, fillStats } from '../../shared/util.js';
 import {
@@ -22,7 +24,7 @@ const settings = { wrap: true, ...load(SETTINGS_KEY, {}) };
 
 const clone = (s) => JSON.parse(JSON.stringify(s));
 const save = () => store(SAVE_KEY, { state, history: history.slice(-60) });
-const record = () => ({ played: 0, won: 0, best: null, total: 0, ...load(RECORD_KEY, {}) });
+const record = () => ({ played: 0, won: 0, best: null, total: 0, finished: 0, ...load(RECORD_KEY, {}) });
 
 // ---------- layout ----------
 
@@ -154,7 +156,10 @@ function recordEnd() {
   const won = state.status === 'won';
   const s = score(state);
   const r = record();
-  if (!state.scored) r.total += s;
+  if (!state.scored) {
+    r.total += s;
+    r.finished++;
+  }
   state.scored = true;
   if (won && firstFinish(state)) r.won++;
   isBest = r.best == null || s < r.best;
@@ -172,7 +177,7 @@ function showEnd() {
     ['Score', `${s > 0 ? '+' : ''}${s}${isBest ? ' ★ best!' : ''}`],
     ['Longest run', state.bestStreak],
     ['Rounds played', r.played],
-    ['Average score', r.played ? (r.total / r.played).toFixed(1) : '–'],
+    ['Average score', average(r)?.toFixed(1) ?? '–'],
   ]);
   $('end-undo').hidden = won;
   $('end').showModal();
@@ -192,6 +197,20 @@ function undo() {
   state = undoTo(prev, state);
   save();
   render();
+  applyWrap();
+}
+
+// Keeps the round on the current rule, and ends it if that leaves no moves.
+function applyWrap() {
+  if (state.status !== 'playing') return;
+  setWrap(state, settings.wrap);
+  if (state.status !== 'playing') {
+    $('menu').close();
+    recordEnd();
+    render();
+    setTimeout(showEnd, 450);
+  }
+  save();
 }
 
 // ---------- buttons & dialogs ----------
@@ -225,8 +244,7 @@ $('wrap-toggle').addEventListener('change', (e) => {
   settings.wrap = e.target.checked;
   store(SETTINGS_KEY, settings);
   // Applies straight away, including to the game in progress.
-  state.wrap = settings.wrap;
-  save();
+  applyWrap();
   render();
   toast(settings.wrap ? 'Kings and Aces now connect' : 'Kings and Aces no longer connect', 1500);
 });
@@ -249,12 +267,21 @@ saveOnHide(() => state && save());
 // ---------- start ----------
 
 const saved = load(SAVE_KEY, null);
+const upgraded = upgradeRecord(load(RECORD_KEY, null), saved?.state);
+if (upgraded) store(RECORD_KEY, upgraded);
 if (saved?.state?.columns && saved.state.status === 'playing') {
   state = saved.state;
   history = saved.history ?? [];
   // Games saved before the setting existed follow the current setting.
   if (state.wrap === undefined) state.wrap = settings.wrap;
   render();
+  // A round left with no moves by an older version ends now.
+  setWrap(state, state.wrap);
+  if (state.status !== 'playing') {
+    recordEnd();
+    save();
+    showEnd();
+  }
 } else {
   startGame();
 }

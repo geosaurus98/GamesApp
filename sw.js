@@ -24,6 +24,7 @@ const ASSETS = [
   './games/bananagrams/app.js',
   './games/bananagrams/logic.js',
   './games/bananagrams/words.txt',
+  './shared/back.js',
   './shared/backup.js',
   './shared/cards.css',
   './shared/cards.js',
@@ -131,7 +132,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gamesapp-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

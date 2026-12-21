@@ -1,5 +1,6 @@
 import {
   LEVELS, row, col, box, newGame, isGiven, isWrong, setValue, toggleNote, erase, hint, digitCounts,
+  groupDone, restore,
 } from './logic.js';
 import { load, store, formatTime, toast, fillStats } from '../../shared/util.js';
 import {
@@ -101,7 +102,7 @@ function render() {
     }
   });
 
-  const counts = digitCounts(state);
+  const counts = digitCounts(state, settings.showMistakes);
   padButtons.forEach((b, k) => {
     const v = k + 1;
     b.classList.toggle('done', counts[v] >= 9);
@@ -113,7 +114,7 @@ function render() {
   $('notes-state').textContent = notesMode ? 'ON' : 'OFF';
   $('undo-btn').disabled = !history.length;
   $('level').textContent = LEVELS[state.level].label;
-  $('mistakes').textContent = `Mistakes: ${state.mistakes}`;
+  $('mistakes').textContent = settings.showMistakes ? `Mistakes: ${state.mistakes}` : '';
   renderTimer();
 }
 
@@ -132,7 +133,7 @@ function animate(i, cls) {
 // ---------- actions ----------
 
 function snapshot() {
-  history.push({ values: [...state.values], notes: [...state.notes], mistakes: state.mistakes, hints: state.hints });
+  history.push({ values: [...state.values], notes: [...state.notes] });
   if (history.length > MAX_UNDO) history.shift();
 }
 
@@ -147,15 +148,15 @@ function enterNumber(v) {
     toggleNote(state, selected, v);
   } else {
     snapshot();
-    const res = setValue(state, selected, v);
+    const res = setValue(state, selected, v, settings.showMistakes);
     if (!res.changed) {
       history.pop();
       return;
     }
     animate(selected, 'pop');
-    if (res.wrong) {
+    if (res.wrong && settings.showMistakes) {
       feedback('bad');
-      if (settings.showMistakes) toast(`That ${v} doesn't go there`, 1200);
+      toast(`That ${v} doesn't go there`, 1200);
     } else {
       feedback('tap');
       flashCompleted(selected);
@@ -174,7 +175,7 @@ function flashCompleted(i) {
     [...Array(81).keys()].filter((k) => box(k) === box(i)),
   ];
   for (const g of groups) {
-    if (g.every((k) => state.values[k] === state.solution[k])) g.forEach((k) => animate(k, 'flash'));
+    if (groupDone(state, g, settings.showMistakes)) g.forEach((k) => animate(k, 'flash'));
   }
 }
 
@@ -208,8 +209,7 @@ function doHint() {
 function undo() {
   const prev = history.pop();
   if (!prev) return;
-  Object.assign(state, prev);
-  state.status = 'playing';
+  restore(state, prev);
   save();
   render();
 }

@@ -19,6 +19,7 @@ const CPU_DELAY = 750;
 const saved = load(SAVE_KEY, null);
 let game = saved?.state?.hands ? saved : null; // { players, state, points, wins, first }
 let busy = false; // computers are playing
+let cpuTimer = 0;
 let pendingEight = null;
 let shownHand = new Set();
 let lastTopId = null;
@@ -159,9 +160,9 @@ function runComputers() {
     }
     save();
     render();
-    setTimeout(step, move.draw ? 400 : CPU_DELAY);
+    cpuTimer = setTimeout(step, move.draw ? 400 : CPU_DELAY);
   };
-  setTimeout(step, CPU_DELAY);
+  cpuTimer = setTimeout(step, CPU_DELAY);
 }
 
 function playMine(cardId, suit = null) {
@@ -230,6 +231,7 @@ function newGame(players) {
     state: newRound(players),
   };
   shownHand = new Set();
+  clearTimeout(cpuTimer);
   busy = false;
   afterMove();
 }

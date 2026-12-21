@@ -238,10 +238,12 @@ for (const btn of document.querySelectorAll('[data-new]')) {
 // ---------- start ----------
 
 const saved = load(SAVE_KEY, null);
-if (saved?.state?.tiles && !saved.state.over) {
+// A finished game comes back too while its last move can still be undone.
+if (saved?.state?.tiles && (!saved.state.over || saved.undoState)) {
   state = saved.state;
   undoState = saved.undoState ?? null;
   renderAll();
+  if (state.over) showGameOver();
 } else {
   startGame();
 }

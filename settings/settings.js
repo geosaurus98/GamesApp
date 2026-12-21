@@ -1,9 +1,12 @@
+import { backToGames } from '../shared/back.js';
 import {
   BACKUP_KEY, UNDO_KEY, makeBackup, readBackup, restore, undoRestore,
 } from '../shared/backup.js';
 import { feedback } from '../shared/feedback.js';
 import { readSettings, saveSettings } from '../shared/settings.js';
 import { load, store } from '../shared/util.js';
+
+backToGames();
 
 const $ = (id) => document.getElementById(id);
 const switches = document.querySelectorAll('[data-setting]');

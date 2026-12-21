@@ -21,6 +21,7 @@ let scores = saved?.scores ?? { 1: 0, 2: 0, draws: 0 };
 let nextFirst = saved?.nextFirst ?? 1;
 let state = saved?.state ?? newGame(1);
 let thinking = false;
+let thinkTimer = 0; // the computer's pending move
 
 const vsComputer = () => mode !== 'two';
 
@@ -169,11 +170,11 @@ function computerTurn() {
   thinking = true;
   renderInfo();
   // Let the "thinking" text and the last drop paint before the search runs.
-  setTimeout(() => {
+  thinkTimer = setTimeout(() => {
     const started = performance.now();
     const c = bestMove(state, mode);
     const wait = Math.max(0, 450 - (performance.now() - started));
-    setTimeout(() => {
+    thinkTimer = setTimeout(() => {
       thinking = false;
       drop(c);
     }, wait);
@@ -194,6 +195,8 @@ function startGame() {
   state = newGame(nextFirst);
   state.first = nextFirst;
   nextFirst = 3 - nextFirst;
+  // A move the computer was still thinking about belongs to the old game.
+  clearTimeout(thinkTimer);
   thinking = false;
   save();
   render();

@@ -51,3 +51,17 @@ test('the game list matches the games folder', () => {
   assert.deepEqual(GAMES.map((g) => g.id).sort(), readdirSync(join(root, 'games')).sort());
   for (const g of GAMES) assert.ok(CATEGORIES.includes(g.category), g.id);
 });
+
+test('updating only clears this app\'s old caches', async () => {
+  const handlers = {};
+  const deleted = [];
+  const cache = readFileSync(join(root, 'sw.js'), 'utf8');
+  const current = `gamesapp-${cache.match(/VERSION = '(\w+)'/)[1]}`;
+  const caches = { keys: async () => ['gamesapp-v1', current, 'another-site'], delete: async (k) => deleted.push(k) };
+  const self = { addEventListener: (type, fn) => { handlers[type] = fn; }, clients: { claim() {} } };
+  new Function('self', 'caches', 'Request', cache)(self, caches, class {});
+  let done;
+  handlers.activate({ waitUntil: (p) => { done = p; } });
+  await done;
+  assert.deepEqual(deleted, ['gamesapp-v1']);
+});

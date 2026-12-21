@@ -102,7 +102,13 @@ function renderProgress() {
   $('streak').textContent = game.mode !== 'daily' ? '' : `${rank.index >= DONE_RANK ? '✓ Done today' : `Reach ${RANKS[DONE_RANK][0]} to finish`}${streak ? ` · 🔥 ${streak}` : ''}`;
   $('next-rank').textContent = rank.next
     ? `${rank.next.toGo} point${rank.next.toGo === 1 ? '' : 's'} to ${rank.next.name}`
-    : 'You found every word! 🐝';
+    : allFound();
+}
+
+// The top rank can be reached with bonus words, before every word is found.
+function allFound() {
+  const left = game.puzzle.words.length - game.found.length;
+  return left ? `Top rank! ${left} word${left === 1 ? '' : 's'} still to find 🐝` : 'You found every word! 🐝';
 }
 
 function renderFound() {
@@ -131,13 +137,25 @@ function renderAll() {
 
 // ---------- input ----------
 
+// A rejected word stays up briefly; typing again clears it straight away.
+let rejected = 0;
+function clearRejected() {
+  if (!rejected) return;
+  clearTimeout(rejected);
+  rejected = 0;
+  typed = '';
+  renderEntry();
+}
+
 function type(ch) {
+  clearRejected();
   if (typed.length >= 19) return;
   typed += ch;
   renderEntry();
 }
 
 function backspace() {
+  clearRejected();
   typed = typed.slice(0, -1);
   renderEntry();
 }
@@ -151,16 +169,13 @@ function shake() {
 }
 
 function enter() {
-  if (!typed) return;
+  if (!typed || rejected) return;
   const before = rankFor(game.score, maxScore(game.puzzle)).index;
   const res = submitWord(game, typed, (w) => dictionary?.has(w) ?? false);
   if (!res.ok) {
     toast(res.message, 1100);
     shake();
-    setTimeout(() => {
-      typed = '';
-      renderEntry();
-    }, 400);
+    rejected = setTimeout(clearRejected, 400);
     return;
   }
   typed = '';
@@ -219,6 +234,7 @@ $('found-toggle').addEventListener('click', () => {
 
 function switchMode(next) {
   tabs.set(next);
+  clearRejected();
   loadGame();
   renderAll();
 }

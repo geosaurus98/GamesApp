@@ -105,3 +105,12 @@ test('basic strategy picks the textbook moves', () => {
   assert.equal(bestPlay([c(1), c(7)], up(4), { double: false }), 'stand');
   assert.equal(bestPlay([c(5), c(5)], up(5)), 'double');
 });
+
+test('coach: stands or hits where the dealer standing on soft 17 makes doubling wrong', () => {
+  assert.equal(bestPlay([c(6), c(5)], c(1)), 'hit'); // 11 against an Ace
+  assert.equal(bestPlay([c(6), c(5)], c(13)), 'double');
+  assert.equal(bestPlay([c(1), c(8)], c(6)), 'stand'); // soft 19
+  assert.equal(bestPlay([c(1), c(7)], c(2)), 'stand'); // soft 18
+  assert.equal(bestPlay([c(1), c(7)], c(3)), 'double');
+  assert.equal(bestPlay([c(1), c(1)], c(5), { split: false }), 'hit');
+});

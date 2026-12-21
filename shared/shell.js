@@ -1,6 +1,7 @@
 // What every game page does the same way: start-up, menus and win screens,
 // the play clock, daily/practice tabs, and help for screen readers.
-import { load, store } from './util.js';
+import { load, store, dayNumber } from './util.js';
+import { backToGames } from './back.js';
 import { RECENT_KEY, setUpStats } from './stats.js';
 
 // A game page kept in memory by the browser must not save its old state over a
@@ -18,6 +19,7 @@ export function startPage(id) {
   setUpStats();
   store(RECENT_KEY, { ...load(RECENT_KEY, {}), [id]: Date.now() });
   wireDialogs(id);
+  backToGames();
 }
 
 function button(tag, text, attrs = {}) {
@@ -88,7 +90,17 @@ export function saveOnHide(save) {
 // Daily / Practice tabs. Links from the home screen's Today section add
 // ?daily so they always open the daily puzzle.
 export function dailyTabs(key, day, onSwitch) {
-  if (new URLSearchParams(location.search).has('daily')) store(key, 'daily');
+  if (new URLSearchParams(location.search).has('daily')) {
+    store(key, 'daily');
+    // Used once, so that a reload keeps whichever tab is open.
+    history.replaceState(history.state, '', location.pathname);
+  }
+  // A page left open over midnight gets the new puzzle when you come back.
+  const rollOver = () => {
+    if (document.visibilityState === 'visible' && dayNumber() !== day) location.reload();
+  };
+  document.addEventListener('visibilitychange', rollOver);
+  window.addEventListener('pageshow', rollOver);
   const tabs = {
     mode: load(key, 'daily'),
     set(mode) {

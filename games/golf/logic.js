@@ -48,6 +48,22 @@ export function draw(state) {
   return true;
 }
 
+// Changes the King-Ace rule mid-round, which can leave no moves.
+export function setWrap(state, wrap) {
+  state.wrap = wrap;
+  if (state.status === 'playing') update(state);
+}
+
+// Older records didn't count finished rounds, which the average needs. Take
+// every round played as finished, apart from one still on the table.
+export function upgradeRecord(record, current) {
+  if (!record || record.finished !== undefined) return record;
+  const open = current?.status === 'playing' && (current.counted || current.moves > 0) && !current.scored;
+  return { ...record, finished: Math.max(0, record.played - (open ? 1 : 0)) };
+}
+
+export const average = (record) => (record.finished ? record.total / record.finished : null);
+
 export const cardsLeft = (state) => state.columns.reduce((n, c) => n + c.length, 0);
 
 // Golf scoring: cards left on the table; a clear table scores minus the

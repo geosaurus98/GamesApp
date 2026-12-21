@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   LEVELS, PEERS, generate, countSolutions, newGame, setValue, toggleNote, erase, hint, digitCounts,
+  groupDone, restore,
 } from '../games/sudoku/logic.js';
 
 function seeded(seed = 1) {
@@ -64,4 +65,33 @@ test('erase and hint', () => {
   assert.equal(s.values[open], s.solution[open]);
   assert.equal(s.hints, 1);
   assert.equal(s.mistakes, 1);
+});
+
+test('undo takes back the move but keeps mistakes and hints counted', () => {
+  const s = newGame('easy', seeded(3));
+  const i = s.puzzle.indexOf(0);
+  const before = { values: [...s.values], notes: [...s.notes], mistakes: 0, hints: 0 };
+  setValue(s, i, (s.solution[i] % 9) + 1);
+  hint(s, i);
+  restore(s, before); // saves from older versions also carry the two counts
+  assert.equal(s.values[i], 0);
+  assert.deepEqual([s.mistakes, s.hints], [1, 1]);
+});
+
+test('with mistake checking off, nothing tells a wrong number from a right one', () => {
+  const s = newGame('easy', seeded(4));
+  const i = s.puzzle.indexOf(0);
+  const wrong = (s.solution[i] % 9) + 1;
+  const peer = PEERS[i].find((p) => !s.puzzle[p]);
+  s.notes[peer] = 1 << wrong;
+  const placed = digitCounts(s, false)[wrong];
+  setValue(s, i, wrong, false);
+  assert.equal(digitCounts(s, false)[wrong], placed + 1); // the pad counts it
+  assert.equal(s.notes[peer], 0); // and notes tidy up as usual
+  assert.equal(digitCounts(s)[wrong], placed); // only right ones when checking
+  const row = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  s.values.splice(0, 9, 2, 1, 3, 4, 5, 6, 7, 8, 9);
+  s.solution.splice(0, 9, 1, 2, 3, 4, 5, 6, 7, 8, 9);
+  assert.equal(groupDone(s, row, false), true);
+  assert.equal(groupDone(s, row), false);
 });

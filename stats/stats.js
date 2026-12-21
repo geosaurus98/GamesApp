@@ -1,6 +1,9 @@
+import { backToGames } from '../shared/back.js';
 import { CATEGORIES, allStats } from '../shared/games.js';
 import { STATS_KEY, setUpStats } from '../shared/stats.js';
 import { dayNumber, load } from '../shared/util.js';
+
+backToGames();
 
 const $ = (id) => document.getElementById(id);
 const get = (key) => load(key, null);
