@@ -174,6 +174,17 @@ test('lights out: progress and best results on the home and stats pages', () => 
   assert.deepEqual([row.played, row.won, row.note], [3, 2, 'Best: Easy Par 0:12 · Hard +4 1:30']);
 });
 
+test('nonograms: progress and best times on the home and stats pages', () => {
+  const get = from({
+    'nonograms.save.v1': { state: { level: 'big', status: 'playing', marks: [1, -1, 1, 0] } },
+    'nonograms.best.v1': { small: 30000, random: 90000 },
+    'app.stats.v1': { games: { nonograms: { played: 3, won: 2 } } },
+  });
+  assert.equal(continueList(get)[0].note, 'Big pictures · 2 squares filled');
+  const row = allStats(get, 0).rows.find((r) => r.game.id === 'nonograms');
+  assert.equal(row.note, 'Best: Small 0:30 · Random 1:30');
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

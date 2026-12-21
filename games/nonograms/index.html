@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5c518">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+  <title>Nonograms</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
+  <link rel="stylesheet" href="../../shared/game.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="../../" aria-label="Back to games">&#8249;</a>
+    <h1>Nonograms</h1>
+    <button id="menu-btn" class="icon-btn" aria-label="Menu">&#9776;</button>
+  </header>
+
+  <div class="hud">
+    <span id="level"></span>
+    <span id="timer" title="Time">0:00</span>
+  </div>
+
+  <main id="wrap" class="wrap">
+    <div id="board" class="board"></div>
+  </main>
+
+  <div class="mode-bar">
+    <div class="mode" role="radiogroup" aria-label="Tap action">
+      <button id="mode-fill" class="on" role="radio" aria-checked="true">⬛ Fill</button>
+      <button id="mode-cross" role="radio" aria-checked="false">✕ Cross</button>
+    </div>
+    <p class="hint">Drag to paint a line · long-press for the other mark</p>
+  </div>
+
+  <footer class="actions">
+    <button id="undo-btn" class="btn">Undo</button>
+    <button id="new-btn" class="btn primary">New</button>
+  </footer>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <dialog id="menu">
+    <h2>Nonograms</h2>
+    <button class="btn primary wide" data-level="small">Small pictures <small>5 × 5</small></button>
+    <button class="btn primary wide" data-level="big">Big pictures <small>10 × 10</small></button>
+    <button class="btn primary wide" data-level="random">Random <small>10 × 10 · never runs out</small></button>
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>The numbers give the lengths of the filled blocks in each row and column, in order.</li>
+        <li>Blocks in the same line have at least one gap between them.</li>
+        <li>Fill the squares that must be filled. Cross out the ones that can't be.</li>
+        <li>You never need to guess.</li>
+      </ul>
+    </details>
+    <dl id="bests" class="stats-list"></dl>
+  </dialog>
+
+  <dialog id="result" data-end>
+    <div id="result-banner" class="banner"></div>
+    <dl id="result-stats" class="stats-list"></dl>
+    <button class="btn primary wide" id="again-btn">Next puzzle</button>
+    <button class="btn wide" id="level-btn">Change size</button>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

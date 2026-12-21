@@ -81,6 +81,9 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
 - **Lights Out**: tap to flip a light and its neighbours until all are off.
   Every puzzle can be solved. Three levels with a par to aim for, undo,
   restart and best results.
+- **Nonograms**: fill squares from the row and column numbers to reveal a
+  picture. Small and big hand-drawn pictures plus random puzzles, none of
+  which need guessing. Drag to paint, undo and best times.
 
 ## Put it on your phone
 

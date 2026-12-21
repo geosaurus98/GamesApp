@@ -8,6 +8,7 @@ import { liveStreak, STATS_KEY } from './stats.js';
 import { formatTime } from './util.js';
 import { LEVELS as CODE_LEVELS } from '../games/mastermind/logic.js';
 import { LEVELS as LIGHT_LEVELS, parText } from '../games/lights-out/logic.js';
+import { LEVELS as PICTURE_LEVELS } from '../games/nonograms/logic.js';
 import { RANKS, maxScore, rankFor, DONE_RANK } from '../games/spelling-hive/logic.js';
 
 export const CATEGORIES = ['Words', 'Cards', 'Puzzles', 'Board', 'Arcade'];
@@ -227,6 +228,19 @@ export const GAMES = [
       const best = get('lightsout.best.v1') ?? {};
       const note = Object.entries(LIGHT_LEVELS).filter(([k]) => best[k])
         .map(([k, l]) => `${l.label} ${parText(best[k].over)} ${formatTime(best[k].ms)}`).join(' · ');
+      return { ...counted(get, this.id), note: note && `Best: ${note}` };
+    },
+  },
+  {
+    id: 'nonograms', name: 'Nonograms', emoji: '🖼️', category: 'Puzzles', prefix: 'nonograms.',
+    desc: 'Use the numbers to reveal a hidden picture.',
+    progress(get) {
+      const s = get('nonograms.save.v1')?.state;
+      const n = s?.status === 'playing' ? s.marks.filter((m) => m === 1).length : 0;
+      return n ? `${PICTURE_LEVELS[s.level].label} · ${plural(n, 'square')} filled` : null;
+    },
+    stats(get) {
+      const note = bestTimes(get('nonograms.best.v1'), Object.entries(PICTURE_LEVELS).map(([k, l]) => [k, l.label.split(' ')[0]]));
       return { ...counted(get, this.id), note: note && `Best: ${note}` };
     },
   },
