@@ -1,16 +1,20 @@
 import {
   LEVELS, row, col, box, newGame, isGiven, isWrong, setValue, toggleNote, erase, hint, digitCounts,
 } from './logic.js';
+import { load, store, formatTime, toast, fillStats } from '../../shared/util.js';
 import {
-  load, store, formatTime, toast, vibrate, fillStats, registerServiceWorker,
-} from '../../shared/util.js';
+  $, startPage, dialogOpen, okToReplace, playClock, saveOnHide,
+} from '../../shared/shell.js';
+import { firstFinish, recordGame } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('sudoku');
 
 const SAVE_KEY = 'sudoku.save.v1';
 const BEST_KEY = 'sudoku.best.v1';
 const SETTINGS_KEY = 'sudoku.settings.v1';
 const MAX_UNDO = 200;
 
-const $ = (id) => document.getElementById(id);
 
 let state = null;
 let selected = -1;
@@ -26,10 +30,9 @@ const cells = [];
 function buildGrid() {
   const grid = $('grid');
   for (let i = 0; i < 81; i++) {
-    const el = document.createElement('div');
+    const el = document.createElement('button');
     el.className = 'cell';
     el.dataset.i = i;
-    el.setAttribute('role', 'gridcell');
     cells.push(el);
     grid.append(el);
   }
@@ -51,6 +54,15 @@ function buildPad() {
 
 // ---------- rendering ----------
 
+// What a screen reader says for square i.
+function describe(i) {
+  const where = `Row ${row(i) + 1}, column ${col(i) + 1}`;
+  const v = state.values[i];
+  if (v) return `${where}, ${v}${isGiven(state, i) ? ', given' : settings.showMistakes && isWrong(state, i) ? ', wrong' : ''}`;
+  const notes = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => state.notes[i] & (1 << n));
+  return `${where}, ${notes.length ? `notes ${notes.join(' ')}` : 'blank'}`;
+}
+
 function render() {
   const sel = selected;
   const selVal = sel >= 0 ? state.values[sel] : 0;
@@ -66,6 +78,9 @@ function render() {
     if (settings.showMistakes && isWrong(state, i)) cls += ' wrong';
     const keep = el.classList.contains('pop') ? ' pop' : el.classList.contains('flash') ? ' flash' : '';
     el.className = cls + keep;
+    el.tabIndex = i === Math.max(0, sel) ? 0 : -1;
+    el.setAttribute('aria-pressed', String(i === sel));
+    el.setAttribute('aria-label', describe(i));
 
     if (v) {
       if (el.textContent !== String(v) || el.firstChild?.nodeType !== 3) el.textContent = v;
@@ -90,7 +105,8 @@ function render() {
   padButtons.forEach((b, k) => {
     const v = k + 1;
     b.classList.toggle('done', counts[v] >= 9);
-    b.lastChild.textContent = counts[v] >= 9 ? '' : 9 - counts[v];
+    b.lastChild.textContent = counts[v] >= 9 ? '✓' : 9 - counts[v];
+    b.setAttribute('aria-label', `${v}, ${counts[v] >= 9 ? 'all placed' : `${9 - counts[v]} left`}`);
   });
   $('pad').classList.toggle('notes-on', notesMode);
   $('notes-btn').setAttribute('aria-pressed', String(notesMode));
@@ -138,10 +154,10 @@ function enterNumber(v) {
     }
     animate(selected, 'pop');
     if (res.wrong) {
-      vibrate([30, 40, 30]);
+      feedback('bad');
       if (settings.showMistakes) toast(`That ${v} doesn't go there`, 1200);
     } else {
-      vibrate(8);
+      feedback('tap');
       flashCompleted(selected);
     }
     if (res.won) onWin();
@@ -199,7 +215,8 @@ function undo() {
 }
 
 function onWin() {
-  vibrate([40, 60, 40, 60, 120]);
+  feedback('win');
+  if (firstFinish(state)) recordGame('sudoku', { won: true });
   const bests = load(BEST_KEY, {});
   const prev = bests[state.level];
   const clean = state.hints === 0;
@@ -256,7 +273,7 @@ $('notes-btn').addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog[open]')) return;
+  if (dialogOpen()) return;
   if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
     e.preventDefault();
     undo();
@@ -275,6 +292,7 @@ document.addEventListener('keydown', (e) => {
       if (next >= 0 && next < 81 && sameRow) selected = next;
     }
     render();
+    cells[selected].focus();
   } else return;
   e.preventDefault();
 });
@@ -292,7 +310,7 @@ $('menu-btn').addEventListener('click', () => {
 for (const btn of document.querySelectorAll('[data-level]')) {
   btn.addEventListener('click', () => {
     const playing = state.status === 'playing' && state.values.some((v, i) => v && !isGiven(state, i));
-    if (playing && !confirm('Start a new puzzle? Your current one will be lost.')) return;
+    if (!okToReplace(playing)) return;
     $('menu').close();
     startGame(btn.dataset.level);
   });
@@ -311,31 +329,11 @@ $('level-btn').addEventListener('click', () => {
   startGame();
   $('menu-btn').click();
 });
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
-  });
-}
 
 // ---------- timer ----------
 
-let lastTick = performance.now();
-setInterval(() => {
-  const now = performance.now();
-  if (state?.status === 'playing' && document.visibilityState === 'visible') {
-    state.elapsedMs += now - lastTick;
-    renderTimer();
-  }
-  lastTick = now;
-}, 500);
-document.addEventListener('visibilitychange', () => {
-  lastTick = performance.now();
-  if (state) save();
-});
-window.addEventListener('pagehide', () => state && save());
+playClock(() => (state?.status === 'playing' ? state : null), renderTimer);
+saveOnHide(() => state && save());
 
 // ---------- start ----------
 
@@ -349,5 +347,3 @@ if (saved?.state?.solution && saved.state.status === 'playing') {
 } else {
   startGame();
 }
-
-registerServiceWorker();

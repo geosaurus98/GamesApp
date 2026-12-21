@@ -1,13 +1,18 @@
 import {
   START_BANK, blackjackWin, newGame, deal, hit, stand, double, split, canDouble, canSplit, handValue, bestPlay,
 } from './logic.js';
-import { SUITS, RANKS, isRed } from '../../shared/cards.js';
-import { load, store, toast, vibrate, fillStats, registerServiceWorker } from '../../shared/util.js';
+import { RANKS, flatCard } from '../../shared/cards.js';
+import { load, store, toast, fillStats } from '../../shared/util.js';
+import {
+  $, startPage, dialogOpen,
+} from '../../shared/shell.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('blackjack');
 
 const SAVE_KEY = 'blackjack.save.v1';
 const SETTINGS_KEY = 'blackjack.settings.v1';
 
-const $ = (id) => document.getElementById(id);
 
 let state = load(SAVE_KEY, null);
 if (!state?.shoe) state = newGame();
@@ -20,15 +25,7 @@ const save = () => store(SAVE_KEY, state);
 // ---------- rendering ----------
 
 function cardEl(card, faceDown, delay) {
-  const el = document.createElement('div');
-  el.className = `bj-card${isRed(card.suit) ? ' red' : ''}${faceDown ? ' down' : ''}`;
-  const corner = document.createElement('span');
-  corner.className = 'corner';
-  corner.textContent = `${RANKS[card.rank]}${SUITS[card.suit]}`;
-  const pip = document.createElement('span');
-  pip.className = 'pip';
-  pip.textContent = SUITS[card.suit];
-  el.append(corner, pip);
+  const el = flatCard(card, { down: faceDown });
   const key = `${card.id}${faceDown ? 'd' : ''}`;
   // The dealer's hole card was already on the table face down: just reveal it.
   const revealed = !faceDown && shown.has(`${card.id}d`);
@@ -144,7 +141,7 @@ function play(action) {
   state.stats.asked++;
   if (action === advice) state.stats.right++;
   else if (settings.coach) toast(`Coach: the book says ${PLAY_NAMES[advice]} on ${situation}`, 2200);
-  vibrate(8);
+  feedback('tap');
   after();
 }
 
@@ -153,7 +150,7 @@ function after() {
   render();
   if (state.phase === 'done') {
     const won = state.hands.some((h) => h.result === 'win' || h.result === 'blackjack');
-    vibrate(won ? [30, 50, 60] : 20);
+    feedback(won ? 'good' : 'place');
   }
 }
 
@@ -174,7 +171,7 @@ for (const b of document.querySelectorAll('[data-chip]')) {
     const v = Number(b.dataset.chip);
     if (bet + v > state.bank) return;
     bet += v;
-    vibrate(5);
+    feedback('tap');
     render();
   });
 }
@@ -211,10 +208,10 @@ $('change-btn').addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog[open]')) return;
+  if (dialogOpen()) return;
   const keys = { h: 'hit', s: 'stand', d: 'double', p: 'split' };
   if (keys[e.key]) play(keys[e.key]);
-  else if (e.key === 'Enter') {
+  else if (e.key === 'Enter' && !document.activeElement?.closest('button, a')) {
     if (state.phase === 'betting' && bet) startRound(bet);
     else if (state.phase === 'done') $('again-btn').click();
   }
@@ -251,12 +248,6 @@ $('reset-btn').addEventListener('click', () => {
   render();
   $('menu').close();
 });
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-$('menu').addEventListener('click', (e) => {
-  if (e.target === $('menu')) $('menu').close();
-});
 
 // ---------- start ----------
 
@@ -265,5 +256,3 @@ for (const c of state.dealer) shown.add(`${c.id}`);
 for (const h of state.hands) for (const c of h.cards) shown.add(`${c.id}`);
 if (state.phase === 'player' && state.dealer[1]) shown.add(`${state.dealer[1].id}d`);
 render();
-
-registerServiceWorker();

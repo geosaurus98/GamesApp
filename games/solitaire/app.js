@@ -1,18 +1,22 @@
 import {
-  SUITS, RANKS, isRed, deal, draw, move, bestTarget, canAutoFinish, autoFinishStep, findHint,
+  deal, draw, move, bestTarget, canAutoFinish, autoFinishStep, findHint,
 } from './logic.js';
+import { SUITS, createTable, deckButton, nearestColumn } from '../../shared/cards.js';
+import { load, store, formatTime, toast, fillStats } from '../../shared/util.js';
 import {
-  load, store, formatTime, toast, vibrate, fillStats, registerServiceWorker,
-} from '../../shared/util.js';
+  $, startPage, okToReplace, playClock, saveOnHide, undoKey,
+} from '../../shared/shell.js';
+import { firstFinish, firstMove, undoTo } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('solitaire');
 
 const SAVE_KEY = 'solitaire.save.v1';
 const RECORD_KEY = 'solitaire.record.v1';
 const DRAW_KEY = 'solitaire.draw.v1';
 const MAX_UNDO = 300;
-const DRAG_THRESHOLD = 6;
 
-const $ = (id) => document.getElementById(id);
-const table = $('table');
+const tableEl = $('table');
 const board = $('board');
 
 let state = null;
@@ -35,17 +39,16 @@ function record() {
 // ---------- layout ----------
 
 let L = null; // layout metrics
-const cardEls = new Map();
 const slots = {};
 
 function measure() {
-  const W = Math.min(table.clientWidth, 560);
+  const W = Math.min(tableEl.clientWidth, 560);
   const gap = Math.max(4, Math.round(W * 0.018));
   const cw = Math.floor((W - gap * 8) / 7);
   const ch = Math.round(cw * 1.4);
   const left = Math.round((W - (cw * 7 + gap * 6)) / 2);
   L = {
-    W, H: table.clientHeight, gap, cw, ch,
+    W, H: tableEl.clientHeight, gap, cw, ch,
     colX: (i) => left + i * (cw + gap),
     topY: gap,
     tabY: ch + gap * 2.5,
@@ -63,33 +66,26 @@ function buildSlots() {
     board.append(el);
     return el;
   };
-  slots.stock = make('stock');
+  slots.stock = deckButton(board, 'Deck: turn over a card', drawCard);
   slots.foundations = SUITS.map((s) => make('foundation', s));
   slots.tableau = Array.from({ length: 7 }, () => make('column'));
 }
 
-function buildCards() {
-  for (let suit = 0; suit < 4; suit++) {
-    for (let rank = 1; rank <= 13; rank++) {
-      const el = document.createElement('div');
-      el.className = `card${isRed({ suit }) ? ' red' : ''}`;
-      el.dataset.id = suit * 13 + rank - 1;
-      const corner = document.createElement('span');
-      corner.className = 'corner';
-      corner.append(RANKS[rank]);
-      const small = document.createElement('small');
-      small.textContent = SUITS[suit];
-      corner.append(small);
-      const pip = document.createElement('span');
-      pip.className = 'pip';
-      pip.textContent = SUITS[suit];
-      el.append(corner, pip);
-      el.setAttribute('aria-label', `${RANKS[rank]} of ${['spades', 'hearts', 'diamonds', 'clubs'][suit]}`);
-      board.append(el);
-      cardEls.set(el.dataset.id * 1, el);
-    }
-  }
-}
+// ---------- cards ----------
+
+const table = createTable(board, {
+  getDrag: (id) => {
+    if (finishing || state.status !== 'playing') return null;
+    const from = locFrom(pos.get(id).loc);
+    if (!from) return null;
+    return from.pile === 'tableau' ? state.tableau[from.index].slice(from.card).map((c) => c.id) : [id];
+  },
+  onTap: (id) => tapCard(id),
+  onDrop: (ids, cx, cy) => {
+    const to = dropTarget(ids[0], cx, cy);
+    return !!to && commit(() => move(state, locFrom(pos.get(ids[0]).loc), to));
+  },
+});
 
 const place = (el, x, y) => {
   el.style.left = `${x}px`;
@@ -150,11 +146,8 @@ function render() {
   const all = [...state.stock, ...state.waste, ...state.foundations.flat(), ...state.tableau.flat()];
   pos = positions();
   for (const c of all) {
-    const el = cardEls.get(c.id);
-    const p = pos.get(c.id);
-    el.classList.toggle('down', !c.up);
-    el.style.transform = `translate(${p.x}px, ${p.y}px)`;
-    el.style.zIndex = p.z;
+    const { x, y, z, loc } = pos.get(c.id);
+    table.place(c.id, x, y, z, c.up, loc.pile === 'tableau' ? `column ${loc.index + 1}` : loc.pile);
   }
 
   $('moves').textContent = `${state.moves} move${state.moves === 1 ? '' : 's'}`;
@@ -174,35 +167,35 @@ window.addEventListener('resize', () => state && render());
 function commit(mutate) {
   const before = clone(state);
   if (!mutate()) return false;
-  if (before.moves === 0) {
+  if (firstMove(state, before.moves)) {
     const r = record();
     r.played++;
     store(RECORD_KEY, r);
   }
   history.push(before);
   if (history.length > MAX_UNDO) history.shift();
+  feedback('tap');
   save();
   render();
   if (state.status === 'won') onWin();
   return true;
 }
 
-function nope(id) {
-  const el = cardEls.get(id);
-  el.classList.remove('nope');
-  void el.offsetWidth;
-  el.classList.add('nope');
-}
+const drawCard = () => {
+  if (!finishing && state.status === 'playing') commit(() => draw(state));
+};
 
 function tapCard(id) {
-  const p = pos.get(id);
-  if (!p || finishing) return;
-  if (p.loc.pile === 'stock') return commit(() => draw(state));
-  const from = locFrom(p.loc);
+  if (finishing || state.status !== 'playing') return;
+  const { loc } = pos.get(id);
+  if (loc.pile === 'stock') {
+    drawCard();
+    return;
+  }
+  const from = locFrom(loc);
   if (!from) return;
   const to = bestTarget(state, from);
-  if (to && commit(() => move(state, from, to))) vibrate(8);
-  else nope(id);
+  if (!to || !commit(() => move(state, from, to))) table.nope(id);
 }
 
 // Turns a card position into a move source (only top cards outside the tableau).
@@ -217,7 +210,7 @@ function locFrom(loc) {
 
 function undo() {
   if (!history.length || finishing) return;
-  state = history.pop();
+  state = undoTo(history.pop(), state);
   save();
   render();
 }
@@ -247,14 +240,15 @@ function autoFinish() {
 }
 
 function onWin() {
-  vibrate([40, 60, 40, 60, 120]);
+  feedback('win');
   const r = record();
-  r.won++;
+  if (firstFinish(state)) r.won++;
   const key = `draw${state.drawCount}`;
   const prev = r.best[key];
   const isBest = !prev || state.elapsedMs < prev.time;
   if (isBest) r.best[key] = { time: state.elapsedMs, moves: state.moves };
   store(RECORD_KEY, r);
+  save();
   fillStats($('win-stats'), [
     ['Mode', `Draw ${state.drawCount}`],
     ['Time', `${formatTime(state.elapsedMs)}${isBest ? ' ★ best!' : ''}`],
@@ -262,7 +256,7 @@ function onWin() {
     ['Games won', `${r.won} of ${r.played}`],
   ]);
   // Bounce the foundation kings for a little celebration.
-  state.foundations.forEach((f) => cardEls.get(f[12].id)?.classList.add('hint'));
+  state.foundations.forEach((f) => table.flash(table.els.get(f[12].id)));
   setTimeout(() => $('win').showModal(), 900);
 }
 
@@ -272,7 +266,6 @@ function startGame(drawCount = load(DRAW_KEY, 1)) {
   initial = clone(state);
   history = [];
   save();
-  for (const el of cardEls.values()) el.classList.remove('hint');
   render();
 }
 
@@ -283,112 +276,36 @@ function showHint() {
     return;
   }
   if (hint.draw) {
-    flash(state.stock.length ? cardEls.get(state.stock.at(-1).id) : slots.stock);
+    table.flash(state.stock.length ? table.els.get(state.stock.at(-1).id) : slots.stock);
     toast('Turn over a card from the deck');
     return;
   }
   const fromCards = hint.from.pile === 'tableau'
     ? state.tableau[hint.from.index].slice(hint.from.card ?? -1)
     : [hint.from.pile === 'waste' ? state.waste.at(-1) : state.foundations[hint.from.index].at(-1)];
-  fromCards.forEach((c) => flash(cardEls.get(c.id)));
+  fromCards.forEach((c) => table.flash(table.els.get(c.id)));
   const dest = hint.to.pile === 'foundation' ? state.foundations[hint.to.index] : state.tableau[hint.to.index];
-  flash(dest.length ? cardEls.get(dest.at(-1).id) : hint.to.pile === 'foundation' ? slots.foundations[hint.to.index] : slots.tableau[hint.to.index]);
+  table.flash(dest.length ? table.els.get(dest.at(-1).id) : hint.to.pile === 'foundation' ? slots.foundations[hint.to.index] : slots.tableau[hint.to.index]);
 }
 
-function flash(el) {
-  el.classList.remove('hint');
-  void el.offsetWidth;
-  el.classList.add('hint');
-  el.addEventListener('animationend', () => el.classList.remove('hint'), { once: true });
-}
-
-// ---------- drag & tap ----------
-
-let drag = null;
-
-board.addEventListener('pointerdown', (e) => {
-  if (finishing || state.status !== 'playing') return;
-  if (e.target.closest('.slot.stock')) {
-    commit(() => draw(state));
-    return;
-  }
-  const el = e.target.closest('.card');
-  if (!el) return;
-  const id = Number(el.dataset.id);
-  const p = pos.get(id);
-  const from = p.loc.pile === 'stock' ? null : locFrom(p.loc);
-  const ids = from?.pile === 'tableau'
-    ? state.tableau[from.index].slice(from.card).map((c) => c.id)
-    : [id];
-  e.preventDefault();
-  el.setPointerCapture(e.pointerId);
-  drag = { id, from, ids, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, moved: false };
-});
-
-window.addEventListener('pointermove', (e) => {
-  if (!drag || e.pointerId !== drag.pointerId || !drag.from) return;
-  drag.dx = e.clientX - drag.x0;
-  drag.dy = e.clientY - drag.y0;
-  if (!drag.moved && Math.hypot(drag.dx, drag.dy) < DRAG_THRESHOLD) return;
-  drag.moved = true;
-  for (const id of drag.ids) {
-    const el = cardEls.get(id);
-    const p = pos.get(id);
-    el.classList.add('dragging');
-    el.style.transform = `translate(${p.x + drag.dx}px, ${p.y + drag.dy}px)`;
-    el.style.zIndex = 500 + p.z;
-  }
-});
-
-function dropTarget() {
-  const p = pos.get(drag.id);
-  const cx = p.x + drag.dx + L.cw / 2;
-  const cy = p.y + drag.dy + L.ch / 2;
-  let col = 0;
-  let best = Infinity;
-  for (let i = 0; i < 7; i++) {
-    const d = Math.abs(L.colX(i) + L.cw / 2 - cx);
-    if (d < best) {
-      best = d;
-      col = i;
-    }
-  }
+// Where a dropped card would land, from its centre point.
+function dropTarget(id, cx, cy) {
+  const col = nearestColumn(cx, 7, L.colX, L.cw);
   // Any drop on the foundation row goes to that card's suit pile (ids are suit * 13 + rank - 1).
-  if (cy < L.tabY && col >= 3) return { pile: 'foundation', index: Math.floor(drag.id / 13) };
+  if (cy < L.tabY && col >= 3) return { pile: 'foundation', index: Math.floor(id / 13) };
   if (cy >= L.tabY - L.gap) return { pile: 'tableau', index: col };
   return null;
 }
 
-window.addEventListener('pointerup', (e) => {
-  if (!drag || e.pointerId !== drag.pointerId) return;
-  const d = drag;
-  if (!d.moved) {
-    drag = null;
-    tapCard(d.id);
-    return;
-  }
-  const to = dropTarget();
-  drag = null;
-  for (const id of d.ids) cardEls.get(id).classList.remove('dragging');
-  if (!(to && commit(() => move(state, d.from, to)))) render();
-  else vibrate(8);
-});
-
-window.addEventListener('pointercancel', () => {
-  if (!drag) return;
-  for (const id of drag.ids) cardEls.get(id).classList.remove('dragging');
-  drag = null;
-  render();
-});
-
 // ---------- buttons & dialogs ----------
+
+const inProgress = () => state.moves > 0 && state.status === 'playing';
 
 $('undo-btn').addEventListener('click', undo);
 $('hint-btn').addEventListener('click', showHint);
 $('finish-btn').addEventListener('click', autoFinish);
 $('new-btn').addEventListener('click', () => {
-  if (state.moves > 0 && state.status === 'playing' && !confirm('Deal a new game?')) return;
-  startGame();
+  if (okToReplace(inProgress())) startGame();
 });
 $('again-btn').addEventListener('click', () => {
   $('win').close();
@@ -407,6 +324,7 @@ $('menu-btn').addEventListener('click', () => {
 });
 for (const btn of document.querySelectorAll('[data-draw]')) {
   btn.addEventListener('click', () => {
+    if (!okToReplace(inProgress())) return;
     $('menu').close();
     startGame(Number(btn.dataset.draw));
   });
@@ -415,47 +333,27 @@ $('restart-btn').addEventListener('click', () => {
   $('menu').close();
   if (!initial) return;
   history.push(clone(state));
-  state = clone(initial);
+  state = undoTo(clone(initial), state);
   save();
   render();
 });
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
-  });
-}
 
-document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-    e.preventDefault();
-    undo();
-  }
-});
+undoKey(undo);
 
 // ---------- timer ----------
 
-let lastTick = performance.now();
-setInterval(() => {
-  const now = performance.now();
-  if (state?.status === 'playing' && state.moves > 0 && document.visibilityState === 'visible') {
-    state.elapsedMs += now - lastTick;
-    renderTimer();
-  }
-  lastTick = now;
-}, 500);
-document.addEventListener('visibilitychange', () => {
-  lastTick = performance.now();
-  if (state) save();
-});
-window.addEventListener('pagehide', () => state && save());
+playClock(
+  () => (state?.status === 'playing' && state.moves > 0 ? state : null),
+  () => { $('timer').textContent = formatTime(state.elapsedMs); },
+);
+saveOnHide(() => state && save());
 
 // ---------- start ----------
 
 buildSlots();
-buildCards();
+for (let suit = 0; suit < 4; suit++) {
+  for (let rank = 1; rank <= 13; rank++) table.addCard(suit * 13 + rank - 1, suit, rank);
+}
 const saved = load(SAVE_KEY, null);
 if (saved?.state?.tableau && saved.state.status === 'playing') {
   state = saved.state;
@@ -465,5 +363,3 @@ if (saved?.state?.tableau && saved.state.status === 'playing') {
 } else {
   startGame();
 }
-
-registerServiceWorker();

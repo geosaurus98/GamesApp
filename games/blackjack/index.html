@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5c518">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -10,7 +10,10 @@
   <link rel="icon" href="../../icons/icon-192.png">
   <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
   <title>Blackjack</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
   <link rel="stylesheet" href="../../shared/game.css">
+  <link rel="stylesheet" href="../../shared/flat-card.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -64,7 +67,7 @@
       <input type="checkbox" id="coach-toggle">
       Strategy coach: tell me when the textbook move is different
     </label>
-    <dl id="stats" class="stats-list stats"></dl>
+    <dl id="stats" class="stats-list"></dl>
     <button class="btn wide" id="reset-btn">Reset chips to 1,000</button>
     <details>
       <summary>How to play</summary>
@@ -76,7 +79,6 @@
         <li>Tap 💡 to see the textbook best move. These are pretend chips: no real money.</li>
       </ul>
     </details>
-    <button class="btn wide" data-close>Close</button>
   </dialog>
 
   <script type="module" src="app.js"></script>

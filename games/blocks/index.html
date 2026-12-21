@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5c518">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -10,6 +10,8 @@
   <link rel="icon" href="../../icons/icon-192.png">
   <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
   <title>Falling Blocks</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
   <link rel="stylesheet" href="../../shared/game.css">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -29,13 +31,13 @@
 
   <main id="stage" class="stage">
     <div id="board-wrap" class="board-wrap">
-      <canvas id="board" aria-label="Board"></canvas>
+      <canvas id="board" role="img" aria-label="Board"></canvas>
       <div id="popup" class="popup"></div>
       <div id="overlay" class="overlay">
         <div class="overlay-card">
           <div id="overlay-title" class="overlay-title">Falling Blocks</div>
           <div id="overlay-text" class="overlay-text">Tap to start</div>
-          <button id="overlay-btn" class="btn primary" hidden>Play again</button>
+          <button id="overlay-btn" class="btn primary">Start</button>
         </div>
       </div>
     </div>
@@ -72,7 +74,6 @@
         <li>Every 10 rows the level goes up and blocks fall faster.</li>
       </ul>
     </details>
-    <button class="btn wide" data-close>Close</button>
   </dialog>
 
   <script type="module" src="app.js"></script>

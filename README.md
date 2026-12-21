@@ -4,6 +4,17 @@ A collection of games that runs in your phone's browser and installs to your
 home screen like a regular app. It works offline once loaded. No app store or
 build step needed: it's plain HTML, CSS and JavaScript.
 
+## Home, stats and settings
+
+- **Home**: today's daily puzzles with streaks, games you haven't finished,
+  then every game by category. ★ Yours has your favourites, then what you
+  played last. Hold a game for favourites and stats.
+- **Stats**: every game's record in one place.
+- **Settings**: light or dark theme, high contrast, symbols as well as colours,
+  sound (off to start with) and vibration.
+- **Backup**: saves live only on your phone. Settings can save them all to one
+  file and restore them, and a restore can be undone.
+
 ## Games
 
 See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
@@ -88,7 +99,9 @@ To try it on your phone while developing, run the server and open
 ## Project layout
 
 ```
-index.html, hub.css        Game picker (home screen)
+index.html, home.js        Home screen
+stats/, settings/          Stats page; settings and backup page
+hub.css                    Styles for those three pages
 manifest.webmanifest       Makes the site installable
 sw.js                      Offline cache (bump VERSION when files change)
 icons/                     App icons
@@ -99,10 +112,19 @@ games/bananagrams/
   words.txt                Dictionary
 games/<each game>/
                            Same layout: logic.js (rules) + app.js (UI)
-shared/                    Styles and helpers shared by game pages
+shared/games.js            The list of games: names, categories, and how to read
+                           each one's progress and stats from its saves
+shared/shell.js            Page start-up, menus, clock, daily tabs
+shared/theme.js, .css      Theme, contrast and symbol settings; all colours
+shared/feedback.js         Sound and vibration
+shared/stats.js            Counts, streaks and undo rules
+shared/backup.js           Backup and restore
+shared/cards.js, *.css     Card drawing, dragging and tables
+shared/keyboard.js         On-screen keyboard for the word games
 tools/build-word-data.mjs  Regenerates the word game puzzle files
 tools/data/                Common-word lists from SCOWL (see SCOWL-LICENSE.txt)
-tests/                     node:test tests for game logic
+tests/                     node:test tests, run on every pull request by
+                           .github/workflows/test.yml
 ```
 
 ## Word data
@@ -117,9 +139,23 @@ answers. To regenerate after changing the lists:
 node tools/build-word-data.mjs
 ```
 
+## Saves
+
+Each game saves to `localStorage` under its own prefix, with a version on the
+end (`golf.save.v1`). Don't rename a key or change its shape without migrating
+the old one: people's streaks are in there. App-wide keys start with `app.`.
+
 ## Adding a game
 
-Create `games/<name>/` with its own `index.html` (link `shared/game.css` and
-import helpers from `shared/util.js` for the common look), add a card for it
-in the root `index.html`, list its files in `sw.js` and bump `VERSION` so it
-works offline. Mark it ✅ in [GAMES.md](GAMES.md).
+1. Create `games/<name>/` with `logic.js` (rules, no DOM), `app.js` and
+   `index.html`. Copy the `<head>` from another game, call
+   `startPage('<name>')` first, and put a `<dialog id="menu">` in the page:
+   `shared/shell.js` adds the stats, back and close buttons.
+2. Add an entry to `shared/games.js`. That puts it on the home and stats pages
+   and in backups.
+3. List its files in `sw.js` and bump `VERSION`. `npm test` fails if one is
+   missing.
+4. Use `feedback()` for sound and vibration, the colours in
+   `shared/theme.css`, and real `<button>`s so it works with a screen reader.
+   Never let colour be the only clue.
+5. Mark it ✅ in [GAMES.md](GAMES.md).

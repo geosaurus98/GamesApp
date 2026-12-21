@@ -2,6 +2,14 @@ import {
   MODES, cellKey, parseKey, newGame, checkBoard, locateTile, placeTile, returnToRack,
   recallAll, shuffleRack, dump, peel,
 } from './logic.js';
+import { load, store, formatTime, toast, fillStats } from '../../shared/util.js';
+import {
+  $, startPage, announce, okToReplace, playClock, saveOnHide,
+} from '../../shared/shell.js';
+import { recordGame } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('bananagrams');
 
 const GRID = 80; // board is GRID x GRID cells
 const MIN_CELL = 22;
@@ -11,7 +19,6 @@ const SETTINGS_KEY = 'bananagrams.settings.v1';
 const BEST_KEY = 'bananagrams.best.v1';
 const DRAG_THRESHOLD = 8;
 
-const $ = (id) => document.getElementById(id);
 const els = {
   boardScroll: $('board-scroll'),
   board: $('board'),
@@ -21,7 +28,6 @@ const els = {
   status: $('status'),
   peelBtn: $('peel-btn'),
   dumpBtn: $('dump-btn'),
-  toast: $('toast'),
   menu: $('menu'),
   win: $('win'),
   loading: $('loading'),
@@ -37,33 +43,15 @@ let selectedId = null;
 let freshIds = new Set(); // tiles to animate on next render
 let lastCheck = null;
 
-// ---------- storage ----------
-
-function load(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function store(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Storage full or blocked: the game still works, it just won't resume.
-  }
-}
-
 const saveGame = () => store(SAVE_KEY, state);
 
 // ---------- rendering ----------
 
 function tileEl(tile) {
-  const el = document.createElement('div');
+  const el = document.createElement('button');
   el.className = 'tile';
   el.textContent = tile.letter;
+  el.setAttribute('aria-pressed', String(tile.id === selectedId));
   el.dataset.id = tile.id;
   if (tile.id === selectedId) el.classList.add('selected');
   if (freshIds.has(tile.id)) el.classList.add('new');
@@ -81,6 +69,7 @@ function render() {
     el.style.top = `calc(var(--cell) * ${y})`;
     if (settings.hints && lastCheck.badCells.has(key)) el.classList.add('bad');
     if (lastCheck.islandCells.has(key)) el.classList.add('island');
+    el.setAttribute('aria-label', `${tile.letter}, row ${y - GRID / 2 + 1}, column ${x - GRID / 2 + 1}${el.classList.contains('bad') ? ', not a word' : ''}`);
     boardFrag.append(el);
   }
   els.board.replaceChildren(boardFrag);
@@ -119,28 +108,8 @@ function renderStatus() {
   els.status.replaceChildren(span);
 }
 
-function formatTime(ms) {
-  const s = Math.floor(ms / 1000);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
-}
-
 function renderTimer() {
   els.timer.textContent = formatTime(state.elapsedMs);
-}
-
-let toastTimer = 0;
-function toast(message) {
-  els.toast.textContent = message;
-  els.toast.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2400);
-}
-
-function vibrate(ms) {
-  navigator.vibrate?.(ms);
 }
 
 // ---------- zoom & scrolling ----------
@@ -223,8 +192,8 @@ els.boardScroll.addEventListener('wheel', (e) => {
   e.preventDefault();
   setCell(settings.cell * (e.deltaY < 0 ? 1.1 : 0.9), { x: e.clientX, y: e.clientY });
 }, { passive: false });
-// Stop iOS Safari zooming the whole page.
-document.addEventListener('gesturestart', (e) => e.preventDefault());
+// Stop iOS Safari zooming the page as well as the board.
+els.boardScroll.addEventListener('gesturestart', (e) => e.preventDefault());
 
 $('zoom-in').addEventListener('click', () => { setCell(settings.cell * 1.2); store(SETTINGS_KEY, settings); });
 $('zoom-out').addEventListener('click', () => { setCell(settings.cell / 1.2); store(SETTINGS_KEY, settings); });
@@ -239,7 +208,7 @@ function afterMove() {
 }
 
 function moveToBoard(id, cell) {
-  if (placeTile(state, id, cell.x, cell.y)) vibrate(8);
+  if (placeTile(state, id, cell.x, cell.y)) feedback('place');
   afterMove();
 }
 
@@ -257,7 +226,7 @@ function doDump(id) {
     return;
   }
   result.drawn.forEach((t) => freshIds.add(t.id));
-  vibrate(20);
+  feedback('place');
   toast(`Dumped — drew ${result.drawn.map((t) => t.letter).join(' ')}`);
   afterMove();
 }
@@ -265,19 +234,20 @@ function doDump(id) {
 function doPeel() {
   const result = peel(state, isWord);
   if (!result.ok) {
-    vibrate([30, 40, 30]);
+    feedback('bad');
     toast(result.message);
     return;
   }
   if (result.won) {
-    vibrate([40, 60, 40, 60, 120]);
+    feedback('win');
+    recordGame('bananagrams', { won: true });
     saveGame();
     render();
     showWin(result.check);
     return;
   }
   result.drawn.forEach((t) => freshIds.add(t.id));
-  vibrate(15);
+  feedback('good');
   toast(`Peel! You drew ${result.drawn[0].letter}`);
   afterMove();
 }
@@ -452,6 +422,49 @@ els.rack.addEventListener('click', (e) => {
   if (locateTile(state, selectedId)?.where === 'board') moveToRack(selectedId);
 });
 
+// ---------- keyboard ----------
+
+// Without a pointer: Enter picks up the focused tile, arrow keys choose a
+// square, Enter puts it down there.
+let cursor = null;
+
+function moveCursor(dx, dy) {
+  const keys = Object.keys(state.board);
+  cursor ??= keys.length ? parseKey(keys.at(-1)) : { x: GRID / 2, y: GRID / 2 };
+  cursor = {
+    x: Math.max(0, Math.min(GRID - 1, cursor.x + dx)),
+    y: Math.max(0, Math.min(GRID - 1, cursor.y + dy)),
+  };
+  dropHint.style.left = `${cursor.x * settings.cell}px`;
+  dropHint.style.top = `${cursor.y * settings.cell}px`;
+  els.board.append(dropHint);
+  dropHint.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const here = state.board[cellKey(cursor.x, cursor.y)];
+  announce(`Row ${cursor.y - GRID / 2 + 1}, column ${cursor.x - GRID / 2 + 1}, ${here ? here.letter : 'empty'}`);
+}
+
+document.addEventListener('keydown', (e) => {
+  const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+  const tile = e.target.closest?.('.tile');
+  if (step && selectedId != null) {
+    e.preventDefault();
+    moveCursor(...step);
+  } else if (tile && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    const id = Number(tile.dataset.id);
+    if (cursor && selectedId != null) {
+      const inRack = els.rack.contains(tile);
+      moveToBoard(selectedId, cursor);
+      cursor = null;
+      dropHint.remove();
+      (inRack && els.rack.firstChild ? els.rack.firstChild : els.peelBtn).focus();
+    } else {
+      tapTile(id);
+      document.querySelector(`.tile[data-id="${id}"]`)?.focus();
+    }
+  }
+});
+
 // ---------- buttons ----------
 
 els.dumpBtn.addEventListener('click', () => {
@@ -476,15 +489,10 @@ $('recall-btn').addEventListener('click', () => {
 els.peelBtn.addEventListener('click', doPeel);
 
 $('menu-btn').addEventListener('click', () => els.menu.showModal());
-$('menu-close').addEventListener('click', () => els.menu.close());
-els.menu.addEventListener('click', (e) => {
-  if (e.target === els.menu) els.menu.close(); // backdrop tap
-});
 
 for (const btn of els.menu.querySelectorAll('[data-new]')) {
   btn.addEventListener('click', () => {
-    const inProgress = state.status === 'playing' && Object.keys(state.board).length > 0;
-    if (inProgress && !confirm('Start a new game? Your current game will be lost.')) return;
+    if (!okToReplace(state.status === 'playing' && Object.keys(state.board).length > 0)) return;
     els.menu.close();
     startGame(btn.dataset.new);
   });
@@ -522,13 +530,7 @@ function showWin(check) {
     ['Peels', state.peels],
     ['Dumps', state.dumps],
   ];
-  $('win-stats').replaceChildren(...rows.flatMap(([k, v]) => {
-    const dt = document.createElement('dt');
-    dt.textContent = k;
-    const dd = document.createElement('dd');
-    dd.textContent = v;
-    return [dt, dd];
-  }));
+  fillStats($('win-stats'), rows);
   els.win.showModal();
 }
 
@@ -541,23 +543,8 @@ function startGame(mode) {
   centerView();
 }
 
-// Count play time only while the game is visible.
-let lastTick = performance.now();
-setInterval(() => {
-  const now = performance.now();
-  if (state?.status === 'playing' && document.visibilityState === 'visible') {
-    state.elapsedMs += now - lastTick;
-    renderTimer();
-    if (Math.floor(state.elapsedMs / 1000) % 5 === 0) saveGame();
-  }
-  lastTick = now;
-}, 1000);
-
-document.addEventListener('visibilitychange', () => {
-  lastTick = performance.now();
-  if (state) saveGame();
-});
-window.addEventListener('pagehide', () => state && saveGame());
+playClock(() => (state?.status === 'playing' ? state : null), renderTimer);
+saveOnHide(() => state && saveGame());
 
 async function loadWords() {
   const res = await fetch('words.txt');
@@ -588,10 +575,6 @@ async function init() {
     startGame('classic');
     els.menu.showModal();
   }
-}
-
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('../../sw.js').catch(() => {});
 }
 
 init();

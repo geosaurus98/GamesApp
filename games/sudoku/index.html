@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5c518">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -10,6 +10,8 @@
   <link rel="icon" href="../../icons/icon-192.png">
   <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
   <title>Sudoku</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
   <link rel="stylesheet" href="../../shared/game.css">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -27,7 +29,7 @@
   </div>
 
   <main class="wrap">
-    <div id="grid" class="grid" role="grid" aria-label="Sudoku grid"></div>
+    <div id="grid" class="grid" role="group" aria-label="Sudoku grid"></div>
   </main>
 
   <div class="tools">
@@ -36,7 +38,7 @@
     <button id="notes-btn" class="tool" aria-pressed="false"><span>✎</span>Notes <b id="notes-state">OFF</b></button>
     <button id="hint-btn" class="tool"><span>💡</span>Hint</button>
   </div>
-  <div id="pad" class="pad" aria-label="Numbers"></div>
+  <div id="pad" class="pad" role="group" aria-label="Numbers"></div>
 
   <div id="toast" class="toast" role="status"></div>
 
@@ -59,11 +61,10 @@
         <li><b>Hint</b> fills in the selected square (or a random one).</li>
       </ul>
     </details>
-    <dl id="bests" class="stats-list bests"></dl>
-    <button class="btn wide" data-close>Close</button>
+    <dl id="bests" class="stats-list"></dl>
   </dialog>
 
-  <dialog id="win">
+  <dialog id="win" data-end>
     <div class="banner">🎉 Solved! 🎉</div>
     <dl id="win-stats" class="stats-list"></dl>
     <button class="btn primary wide" id="again-btn">New puzzle</button>

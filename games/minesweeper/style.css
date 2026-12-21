@@ -25,10 +25,11 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  place-items: center;
+  place-items: safe center;
   padding: 0 8px;
   overflow: auto;
 }
+.wrap.zoomed .board { touch-action: pan-x pan-y; }
 
 .board {
   --cell: 32px;
@@ -43,6 +44,8 @@
 }
 
 .sq {
+  padding: 0;
+  border: 0;
   display: grid;
   place-items: center;
   border-radius: 4px;
@@ -74,22 +77,20 @@
 .n5 { color: #9a3412; }
 .n6 { color: #0e7490; }
 .n7 { color: #111; }
-.n8 { color: #6b7280; }
+.n8 { color: #575e6b; }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .board { background: #3b4650; }
-  :root:not([data-theme="light"]) .sq { background: linear-gradient(#6b7b88, #56656f); }
-  :root:not([data-theme="light"]) .sq.open { background: #252a2f; }
-  :root:not([data-theme="light"]) .sq.boom { background: var(--bad); }
-  :root:not([data-theme="light"]) .n1 { color: #6ea8ff; }
-  :root:not([data-theme="light"]) .n2 { color: #4ade80; }
-  :root:not([data-theme="light"]) .n3 { color: #ff6b6b; }
-  :root:not([data-theme="light"]) .n4 { color: #a78bfa; }
-  :root:not([data-theme="light"]) .n5 { color: #fb923c; }
-  :root:not([data-theme="light"]) .n6 { color: #22d3ee; }
-  :root:not([data-theme="light"]) .n7 { color: #f3f4f6; }
-  :root:not([data-theme="light"]) .n8 { color: #9ca3af; }
-}
+:root[data-theme="dark"] .board { background: #3b4650; }
+:root[data-theme="dark"] .sq { background: linear-gradient(#6b7b88, #56656f); }
+:root[data-theme="dark"] .sq.open { background: #252a2f; }
+:root[data-theme="dark"] .sq.boom { background: var(--bad); }
+:root[data-theme="dark"] .n1 { color: #6ea8ff; }
+:root[data-theme="dark"] .n2 { color: #4ade80; }
+:root[data-theme="dark"] .n3 { color: #ff6b6b; }
+:root[data-theme="dark"] .n4 { color: #a78bfa; }
+:root[data-theme="dark"] .n5 { color: #fb923c; }
+:root[data-theme="dark"] .n6 { color: #22d3ee; }
+:root[data-theme="dark"] .n7 { color: #f3f4f6; }
+:root[data-theme="dark"] .n8 { color: #9ca3af; }
 
 .mode-bar {
   padding: 8px 12px 10px;
@@ -101,10 +102,10 @@
   padding: 4px;
   gap: 4px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--text) 10%, transparent);
+  background: var(--soft);
 }
 .mode button {
-  min-width: 120px;
+  min-width: 110px;
   min-height: 44px;
   border: 0;
   border-radius: 10px;
@@ -118,11 +119,11 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
 }
 
+.zoom-btn { display: inline-block; min-height: 40px; margin-top: 6px; padding: 8px 14px; font-size: 14px; }
+
 .hint {
   margin: 6px 0 0;
   color: var(--muted);
   font-size: 13px;
 }
 
-.bests { margin-top: 14px; }
-.bests:empty { display: none; }

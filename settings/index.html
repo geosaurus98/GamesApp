@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5c518">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Games">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <title>Settings</title>
+  <script src="../shared/theme.js"></script>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="../hub.css">
+</head>
+<body>
+  <header>
+    <a class="icon back" href="../" aria-label="Back to games">&#8249;</a>
+    <h1>Settings</h1>
+  </header>
+  <main>
+    <h2>Look</h2>
+    <div class="panel">
+      <fieldset class="row">
+        <legend>Theme</legend>
+        <div class="segmented">
+          <label><input type="radio" name="theme" value="auto"><span>Auto</span></label>
+          <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+          <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+        </div>
+      </fieldset>
+      <label class="row">
+        <span class="what"><b>High contrast</b><small>Stronger colours and outlines</small></span>
+        <input type="checkbox" role="switch" data-setting="contrast">
+      </label>
+      <label class="row">
+        <span class="what"><b>Symbols as well as colours</b><small>Marks on letters, keys and discs</small></span>
+        <input type="checkbox" role="switch" data-setting="symbols">
+      </label>
+    </div>
+
+    <h2>Sound and touch</h2>
+    <div class="panel">
+      <label class="row"><span class="what"><b>Sound</b></span><input type="checkbox" role="switch" data-setting="sound"></label>
+      <label class="row"><span class="what"><b>Vibration</b></span><input type="checkbox" role="switch" data-setting="vibration"></label>
+    </div>
+
+    <h2>Your data</h2>
+    <div class="panel padded">
+      <p>Games, streaks and best scores live only on this phone. Save a copy somewhere safe.</p>
+      <p id="last-backup"></p>
+      <button id="save-backup" class="btn primary">Save a backup</button>
+      <button id="choose-backup" class="btn">Restore from a backup</button>
+      <button id="undo-restore" class="btn" hidden></button>
+      <input id="backup-file" type="file" accept=".json,application/json" aria-label="Backup file" hidden>
+      <p id="message" role="status"></p>
+    </div>
+  </main>
+
+  <dialog id="preview" aria-labelledby="preview-title">
+    <h2 id="preview-title">Restore this backup?</h2>
+    <p id="preview-text"></p>
+    <p><b>This replaces everything on this phone now.</b> A copy of what it replaces is kept, so you can undo it.</p>
+    <button id="restore" class="btn primary">Restore</button>
+    <button id="cancel" class="btn">Cancel</button>
+  </dialog>
+
+  <script type="module" src="settings.js"></script>
+</body>
+</html>

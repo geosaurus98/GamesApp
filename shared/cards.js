@@ -14,36 +14,66 @@ export const isRed = (suit) => suit === 1 || suit === 2;
 
 const DRAG_THRESHOLD = 6;
 
+export const cardName = (suit, rank) => `${{ 1: 'Ace', 11: 'Jack', 12: 'Queen', 13: 'King' }[rank] ?? rank} of ${SUIT_NAMES[suit]}`;
+
+function drawFace(el, suit, rank) {
+  const corner = document.createElement('span');
+  corner.className = 'corner';
+  const small = document.createElement('small');
+  small.textContent = SUITS[suit];
+  corner.append(RANKS[rank], small);
+  const pip = document.createElement('span');
+  pip.className = 'pip';
+  pip.textContent = SUITS[suit];
+  el.classList.toggle('red', isRed(suit));
+  el.replaceChildren(corner, pip);
+}
+
+// A card in normal page flow, styled by flat-card.css. Tappable cards are
+// buttons.
+export function flatCard(card, { down = false, tappable = false } = {}) {
+  const el = document.createElement(tappable ? 'button' : 'div');
+  el.className = `flat-card${down ? ' down' : ''}`;
+  if (!tappable) el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', down ? 'Face-down card' : cardName(card.suit, card.rank));
+  if (!down) {
+    drawFace(el, card.suit, card.rank);
+    el.dataset.id = card.id;
+  }
+  return el;
+}
+
 export function createTable(board, { getDrag, onTap, onDrop }) {
   const els = new Map();
   const base = new Map(); // id -> { x, y, z }
 
   function addCard(id, suit, rank) {
     const el = document.createElement('div');
-    el.className = `card${isRed(suit) ? ' red' : ''}`;
+    el.className = 'card';
     el.dataset.id = id;
-    const corner = document.createElement('span');
-    corner.className = 'corner';
-    corner.append(RANKS[rank]);
-    const small = document.createElement('small');
-    small.textContent = SUITS[suit];
-    corner.append(small);
-    const pip = document.createElement('span');
-    pip.className = 'pip';
-    pip.textContent = SUITS[suit];
-    el.append(corner, pip);
-    el.setAttribute('aria-label', `${RANKS[rank]} of ${SUIT_NAMES[suit]}`);
+    el.setAttribute('role', 'button');
     board.append(el);
     els.set(id, el);
+    setFace(id, suit, rank);
     return el;
   }
 
-  function place(id, x, y, z, faceUp = true) {
+  function setFace(id, suit, rank) {
+    const el = els.get(id);
+    el.dataset.name = cardName(suit, rank);
+    drawFace(el, suit, rank);
+  }
+
+  // `where` ("column 3") is read out after the card's name.
+  function place(id, x, y, z, faceUp = true, where = '') {
     const el = els.get(id);
     base.set(id, { x, y, z });
     el.classList.toggle('down', !faceUp);
     el.style.transform = `translate(${x}px, ${y}px)`;
     el.style.zIndex = z;
+    el.setAttribute('aria-label', [faceUp ? el.dataset.name : 'Face-down card', where].filter(Boolean).join(', '));
+    el.setAttribute('aria-hidden', String(!faceUp));
+    el.tabIndex = faceUp ? 0 : -1;
   }
 
   function hide(id) {
@@ -61,6 +91,14 @@ export function createTable(board, { getDrag, onTap, onDrop }) {
     el.classList.add(cls);
     el.addEventListener('animationend', () => el.classList.remove(cls), { once: true });
   }
+
+  // Enter or Space on a focused card is a tap.
+  board.addEventListener('keydown', (e) => {
+    const el = e.target.closest('.card');
+    if (!el || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    onTap(Number(el.dataset.id));
+  });
 
   let drag = null;
 
@@ -122,6 +160,7 @@ export function createTable(board, { getDrag, onTap, onDrop }) {
   return {
     els,
     addCard,
+    setFace,
     place,
     hide,
     show,
@@ -129,6 +168,17 @@ export function createTable(board, { getDrag, onTap, onDrop }) {
     nope: (id) => restart(els.get(id), 'nope'),
     isDragging: () => !!drag?.moved,
   };
+}
+
+// The deck: a real button, so it works from a keyboard too. Put it over the
+// face-down cards with deck.style.zIndex.
+export function deckButton(board, label, onDraw) {
+  const el = document.createElement('button');
+  el.className = 'slot deck';
+  el.setAttribute('aria-label', label);
+  el.addEventListener('click', onDraw);
+  board.append(el);
+  return el;
 }
 
 // Index of the column whose centre is nearest to x.

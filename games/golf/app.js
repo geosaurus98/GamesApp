@@ -1,14 +1,18 @@
 import { deal, canPlay, play, draw, cardsLeft, score, playable } from './logic.js';
-import { createTable } from '../../shared/cards.js';
+import { createTable, deckButton } from '../../shared/cards.js';
+import { load, store, toast, fillStats } from '../../shared/util.js';
 import {
-  load, store, toast, vibrate, fillStats, registerServiceWorker,
-} from '../../shared/util.js';
+  $, startPage, okToReplace, saveOnHide, undoKey,
+} from '../../shared/shell.js';
+import { firstFinish, firstMove, undoTo } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('golf');
 
 const SAVE_KEY = 'golf.save.v1';
 const RECORD_KEY = 'golf.record.v1';
 const SETTINGS_KEY = 'golf.settings.v1';
 
-const $ = (id) => document.getElementById(id);
 const tableEl = $('table');
 const board = $('board');
 
@@ -58,9 +62,9 @@ for (let suit = 0; suit < 4; suit++) {
   for (let rank = 1; rank <= 13; rank++) table.addCard(suit * 13 + rank - 1, suit, rank);
 }
 
-const stockSlot = document.createElement('div');
-stockSlot.className = 'slot clickable';
-board.append(stockSlot);
+const stockSlot = deckButton(board, 'Deck: turn over a card', () => {
+  if (!act(() => draw(state)) && !state.stock.length) toast('The deck is empty');
+});
 const label = document.createElement('div');
 label.className = 'stock-label';
 board.append(label);
@@ -83,7 +87,7 @@ function render() {
 
   const live = new Set(playable(state).map((i) => state.columns[i].at(-1).id));
   state.columns.forEach((col, i) => col.forEach((c, k) => {
-    table.place(c.id, L.colX(i), L.colY + k * L.step, 10 + k, true);
+    table.place(c.id, L.colX(i), L.colY + k * L.step, 10 + k, true, `column ${i + 1}${k < col.length - 1 ? ', covered' : ''}`);
     const el = table.els.get(c.id);
     el.classList.toggle('blocked', k < col.length - 1);
     el.classList.toggle('selected', live.has(c.id) && state.status === 'playing' && showMoves);
@@ -95,7 +99,7 @@ function render() {
   // Spread the last few pile cards so you can see what was played.
   state.pile.forEach((c, k) => {
     const back = state.pile.length - 1 - k;
-    table.place(c.id, pp.x + Math.max(0, 2 - back) * L.cw * 0.12, pp.y, 200 + k, true);
+    table.place(c.id, pp.x + Math.max(0, 2 - back) * L.cw * 0.12, pp.y, 200 + k, true, 'pile');
     table.els.get(c.id).classList.remove('blocked', 'selected');
   });
 
@@ -113,14 +117,15 @@ let showMoves = false;
 function act(mutate) {
   const before = clone(state);
   if (!mutate()) return false;
-  if (before.moves === 0) {
+  if (firstMove(state, before.moves)) {
     const r = record();
     r.played++;
     store(RECORD_KEY, r);
   }
   history.push(before);
   showMoves = false;
-  vibrate(8);
+  feedback('tap');
+  if (state.status !== 'playing') recordEnd();
   save();
   render();
   if (state.status !== 'playing') setTimeout(showEnd, 450);
@@ -142,20 +147,26 @@ function tapCard(id) {
   act(() => play(state, col));
 }
 
-stockSlot.addEventListener('click', () => {
-  if (!state.stock.length) toast('The deck is empty');
-});
+// Saved the moment the round ends, before the end screen appears. Undoing the
+// last move and finishing again can still improve the best score.
+let isBest = false;
+function recordEnd() {
+  const won = state.status === 'won';
+  const s = score(state);
+  const r = record();
+  if (!state.scored) r.total += s;
+  state.scored = true;
+  if (won && firstFinish(state)) r.won++;
+  isBest = r.best == null || s < r.best;
+  if (isBest) r.best = s;
+  store(RECORD_KEY, r);
+  feedback(won ? 'win' : 'lose');
+}
 
 function showEnd() {
   const won = state.status === 'won';
   const r = record();
   const s = score(state);
-  r.total += s;
-  if (won) r.won++;
-  const isBest = r.best == null || s < r.best;
-  if (isBest) r.best = s;
-  store(RECORD_KEY, r);
-  vibrate(won ? [40, 60, 40, 60, 120] : [60, 40, 60]);
   $('end-banner').textContent = won ? '⛳ Cleared! ⛳' : 'Out of moves';
   fillStats($('end-stats'), [
     ['Score', `${s > 0 ? '+' : ''}${s}${isBest ? ' ★ best!' : ''}`],
@@ -178,12 +189,14 @@ function startGame() {
 function undo() {
   const prev = history.pop();
   if (!prev) return;
-  state = prev;
+  state = undoTo(prev, state);
   save();
   render();
 }
 
 // ---------- buttons & dialogs ----------
+
+const inProgress = () => state.moves > 0 && state.status === 'playing';
 
 $('undo-btn').addEventListener('click', undo);
 $('hint-btn').addEventListener('click', () => {
@@ -196,8 +209,7 @@ $('hint-btn').addEventListener('click', () => {
   render();
 });
 $('new-btn').addEventListener('click', () => {
-  if (state.moves > 0 && state.status === 'playing' && !confirm('Deal a new game?')) return;
-  startGame();
+  if (okToReplace(inProgress())) startGame();
 });
 $('menu-btn').addEventListener('click', () => {
   const r = record();
@@ -219,6 +231,7 @@ $('wrap-toggle').addEventListener('change', (e) => {
   toast(settings.wrap ? 'Kings and Aces now connect' : 'Kings and Aces no longer connect', 1500);
 });
 $('menu-new').addEventListener('click', () => {
+  if (!okToReplace(inProgress())) return;
   $('menu').close();
   startGame();
 });
@@ -230,22 +243,8 @@ $('end-undo').addEventListener('click', () => {
   $('end').close();
   undo();
 });
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
-  });
-}
-document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-    e.preventDefault();
-    undo();
-  }
-});
-document.addEventListener('visibilitychange', () => state && save());
-window.addEventListener('pagehide', () => state && save());
+undoKey(undo);
+saveOnHide(() => state && save());
 
 // ---------- start ----------
 
@@ -259,5 +258,3 @@ if (saved?.state?.columns && saved.state.status === 'playing') {
 } else {
   startGame();
 }
-
-registerServiceWorker();

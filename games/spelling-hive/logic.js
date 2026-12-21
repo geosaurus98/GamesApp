@@ -16,6 +16,9 @@ export const RANKS = [
   ['Queen Bee', 1],
 ];
 
+// Reaching this rank ("Great") finishes the day and keeps the streak going.
+export const DONE_RANK = 6;
+
 export const isPangram = (word, letters) => [...letters].every((ch) => word.includes(ch));
 
 // 4-letter words score 1; longer words score their length; pangrams +7.
@@ -66,6 +69,21 @@ export function submitWord(state, raw, isBonusWord = () => false) {
   else state.bonus.push(word);
   state.score += points;
   return { ok: true, points, pangram, bonus: !inList, message: pangram ? 'Pangram!' : praise(word.length) };
+}
+
+// Update the daily record after a word: { played, done, bestRank, lastPlayed,
+// streak, maxStreak, lastDay }. Safe to call again for the same day.
+export function recordDay(stats, state, extendStreak) {
+  const s = { played: 0, done: 0, bestRank: 0, lastPlayed: null, ...stats };
+  const rank = rankFor(state.score, maxScore(state.puzzle)).index;
+  if (s.lastPlayed !== state.day) {
+    s.played++;
+    s.lastPlayed = state.day;
+  }
+  s.bestRank = Math.max(s.bestRank, rank);
+  if (rank < DONE_RANK || s.lastDay === state.day) return s;
+  s.done++;
+  return extendStreak(s, state.day);
 }
 
 function praise(len) {

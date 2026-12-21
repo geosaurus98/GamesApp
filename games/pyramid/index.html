@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5c518">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -10,6 +10,8 @@
   <link rel="icon" href="../../icons/icon-192.png">
   <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
   <title>Pyramid</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
   <link rel="stylesheet" href="../../shared/game.css">
   <link rel="stylesheet" href="../../shared/cards.css">
   <style>
@@ -18,6 +20,7 @@
 </head>
 <body>
   <header class="topbar">
+    <h1 class="sr-only">Pyramid</h1>
     <a class="icon-btn" href="../../" aria-label="Back to games">&#8249;</a>
     <div class="stats">
       <span id="left">28 left</span>
@@ -41,7 +44,7 @@
   <dialog id="menu">
     <h2>Pyramid</h2>
     <button class="btn primary wide" id="menu-new">New game</button>
-    <details open>
+    <details>
       <summary>How to play</summary>
       <ul>
         <li>Clear the pyramid by removing pairs of cards that add up to <b>13</b>. Jacks are 11, Queens 12, and <b>Kings</b> (13) go on their own.</li>
@@ -50,11 +53,10 @@
         <li>Tap the deck to turn over a card; the top face-up card can be paired too. You can go through the deck three times.</li>
       </ul>
     </details>
-    <dl id="record" class="stats-list record"></dl>
-    <button class="btn wide" data-close>Close</button>
+    <dl id="record" class="stats-list"></dl>
   </dialog>
 
-  <dialog id="end">
+  <dialog id="end" data-end>
     <div id="end-banner" class="banner"></div>
     <dl id="end-stats" class="stats-list"></dl>
     <button class="btn primary wide" id="again-btn">New game</button>

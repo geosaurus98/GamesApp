@@ -1,23 +1,28 @@
 import {
   newGame, submit, undo, current, steps, hint, emptyStats, recordSolve, shareText as ladderShare,
 } from './logic.js';
+import { load, store, toast, dayNumber, shareText } from '../../shared/util.js';
 import {
-  load, store, toast, vibrate, dayNumber, shareText, registerServiceWorker,
-} from '../../shared/util.js';
+  $, startPage, announce, dailyTabs,
+} from '../../shared/shell.js';
+import { liveStreak } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+import { buildKeyboard } from '../../shared/keyboard.js';
+
+startPage('word-ladder');
 
 const DAILY_KEY = 'ladder.daily.v1';
 const PRACTICE_KEY = 'ladder.practice.v1';
 const STATS_KEY = 'ladder.stats.v1';
 const MODE_KEY = 'ladder.mode.v1';
 
-const $ = (id) => document.getElementById(id);
 const today = dayNumber();
+const tabs = dailyTabs(MODE_KEY, today, switchMode);
 
 let puzzles = [];
 let words = new Set();
 let byLength = {};
 let commonByLength = {};
-let mode = load(MODE_KEY, 'daily');
 let game = null;
 let selected = 0;
 let edit = null; // { pos, letter } — the one letter being changed
@@ -41,7 +46,7 @@ async function loadData() {
 const dailyPuzzle = () => puzzles[((today % puzzles.length) + puzzles.length) % puzzles.length];
 
 function loadGame() {
-  if (mode === 'daily') {
+  if (tabs.mode === 'daily') {
     const saved = load(DAILY_KEY, null);
     game = saved?.day === today ? saved : newGame(dailyPuzzle(), 'daily', today);
   } else {
@@ -59,7 +64,7 @@ function newPractice() {
   return newGame(p, 'practice');
 }
 
-const save = () => store(mode === 'daily' ? DAILY_KEY : PRACTICE_KEY, game);
+const save = () => store(tabs.mode === 'daily' ? DAILY_KEY : PRACTICE_KEY, game);
 
 function firstMismatch() {
   const w = current(game);
@@ -77,8 +82,10 @@ const candidate = () => {
 function rung(word, cls, prev) {
   const row = document.createElement('div');
   row.className = `rung ${cls}`;
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', { start: `Start: ${word}`, goal: `Goal: ${word}`, input: 'Your next word' }[cls] ?? word);
   [...word].forEach((ch, i) => {
-    const t = document.createElement('div');
+    const t = document.createElement(cls === 'input' ? 'button' : 'div');
     t.className = 'tile';
     t.textContent = ch;
     if (cls === '' && ch === game.puzzle.end[i]) t.classList.add('match');
@@ -107,6 +114,8 @@ function render(popLast = false) {
       if (i === selected) t.classList.add('selected');
       if (edit?.pos === i) t.classList.add('edited');
       else if (current(game)[i] === game.puzzle.end[i]) t.classList.add('match');
+      t.setAttribute('aria-pressed', String(i === selected));
+      t.setAttribute('aria-label', `Letter ${i + 1}, ${t.textContent}${t.classList.contains('match') ? ', matches the goal' : ''}`);
     });
     rows.push(input);
     const gap = document.createElement('div');
@@ -119,9 +128,7 @@ function render(popLast = false) {
   const wrap = $('ladder-wrap');
   wrap.scrollTop = wrap.scrollHeight;
 
-  $('tab-daily').classList.toggle('on', mode === 'daily');
-  $('tab-practice').classList.toggle('on', mode === 'practice');
-  $('tab-daily').textContent = `Daily #${today + 1}`;
+  tabs.render();
   $('par').textContent = `Par ${game.puzzle.par}`;
   const n = steps(game);
   $('steps').textContent = `${n} step${n === 1 ? '' : 's'}`;
@@ -147,7 +154,7 @@ function enter() {
   const res = submit(game, candidate(), (w) => words.has(w));
   if (!res.ok) {
     toast(res.message, 1200);
-    vibrate([30, 30, 30]);
+    feedback('bad');
     const row = $('input-rung');
     row.classList.remove('shake');
     void row.offsetWidth;
@@ -155,7 +162,8 @@ function enter() {
     return;
   }
   edit = null;
-  vibrate(10);
+  feedback('place');
+  announce(`${current(game)}. ${steps(game)} steps`);
   save();
   if (res.won) {
     render(true);
@@ -167,7 +175,7 @@ function enter() {
 }
 
 function finish() {
-  vibrate([40, 60, 40, 60, 120]);
+  feedback('win');
   if (game.mode === 'daily') store(STATS_KEY, recordSolve(load(STATS_KEY, emptyStats()), game));
   const n = steps(game);
   const par = game.puzzle.par;
@@ -201,35 +209,8 @@ function doUndo() {
   render();
 }
 
-const ROWS = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
-function buildKeyboard() {
-  ROWS.forEach((letters, r) => {
-    const row = document.createElement('div');
-    row.className = `krow${r === 1 ? ' mid' : ''}`;
-    for (const ch of letters) {
-      const key = document.createElement('button');
-      key.className = 'key';
-      if (ch === '+') {
-        key.textContent = 'Enter';
-        key.dataset.key = 'Enter';
-        key.classList.add('wide');
-      } else if (ch === '-') {
-        key.textContent = '⌫';
-        key.dataset.key = 'Backspace';
-        key.classList.add('wide');
-        key.setAttribute('aria-label', 'Reset letter');
-      } else {
-        key.textContent = ch;
-        key.dataset.key = ch;
-      }
-      row.append(key);
-    }
-    $('keyboard').append(row);
-  });
-}
-
 function press(key) {
-  if (document.querySelector('dialog[open]')) return;
+  if (!game) return;
   if (key === 'Enter') enter();
   else if (key === 'Backspace') {
     edit = null;
@@ -242,24 +223,12 @@ function press(key) {
   } else if (/^[a-z]$/.test(key)) typeLetter(key);
 }
 
-$('keyboard').addEventListener('click', (e) => {
-  const k = e.target.closest('.key');
-  if (k) press(k.dataset.key);
-});
 $('ladder').addEventListener('click', (e) => {
   const t = e.target.closest('#input-rung .tile');
   if (!t) return;
   selected = Number(t.dataset.pos);
   if (edit && edit.pos !== selected) edit = null;
   render();
-});
-document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || !game) return;
-  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (['Enter', 'Backspace', 'ArrowLeft', 'ArrowRight'].includes(key) || /^[a-z]$/.test(key)) {
-    e.preventDefault();
-    press(key);
-  }
 });
 $('undo-btn').addEventListener('click', doUndo);
 $('hint-btn').addEventListener('click', giveHint);
@@ -274,11 +243,11 @@ function showStats() {
   $('result-line').textContent = won ? `${n} step${n === 1 ? '' : 's'} · par ${game.puzzle.par}${game.hints ? ` · ${game.hints} hint${game.hints === 1 ? '' : 's'}` : ''}` : '';
   $('s-solved').textContent = s.solved;
   $('s-par').textContent = s.underPar;
-  $('s-streak').textContent = s.streak;
+  $('s-streak').textContent = liveStreak(s, today);
   $('s-max').textContent = s.maxStreak;
   $('solution').textContent = won ? `A par route: ${game.puzzle.path.join(' → ')}` : '';
   $('share-btn').hidden = !won;
-  $('practice-btn').textContent = mode === 'practice' ? 'Next practice ladder' : 'Play a practice ladder';
+  $('practice-btn').textContent = tabs.mode === 'practice' ? 'Next practice ladder' : 'Play a practice ladder';
   $('stats').showModal();
 }
 
@@ -288,41 +257,31 @@ $('share-btn').addEventListener('click', async () => {
   if (res === 'copied') toast('Copied to clipboard');
   else if (res === 'failed') toast('Couldn’t share');
 });
-$('practice-btn').addEventListener('click', () => {
-  $('stats').close();
-  mode = 'practice';
-  store(MODE_KEY, mode);
-  store(PRACTICE_KEY, newPractice());
-  loadGame();
-  render();
-});
-
-// ---------- tabs & dialogs ----------
+// ---------- tabs & menu ----------
 
 function switchMode(next) {
-  if (mode === next) return;
-  mode = next;
-  store(MODE_KEY, mode);
+  tabs.set(next);
   loadGame();
   render();
 }
-$('tab-daily').addEventListener('click', () => switchMode('daily'));
-$('tab-practice').addEventListener('click', () => switchMode('practice'));
-$('stats-btn').addEventListener('click', showStats);
-$('help-btn').addEventListener('click', () => $('help').showModal());
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
+
+for (const id of ['practice-btn', 'new-practice']) {
+  $(id).addEventListener('click', () => {
+    $(id).closest('dialog').close();
+    store(PRACTICE_KEY, newPractice());
+    switchMode('practice');
   });
 }
+$('stats-btn').addEventListener('click', () => {
+  $('menu').close();
+  showStats();
+});
+$('menu-btn').addEventListener('click', () => $('menu').showModal());
 
 // ---------- start ----------
 
 async function init() {
-  buildKeyboard();
+  buildKeyboard($('keyboard'), press, { backLabel: 'Reset letter', also: ['ArrowLeft', 'ArrowRight'] });
   try {
     await loadData();
   } catch {
@@ -332,8 +291,10 @@ async function init() {
   $('loading').hidden = true;
   loadGame();
   render();
-  if (!load(STATS_KEY, null) && game.chain.length === 1) $('help').showModal();
+  if (!load(STATS_KEY, null) && game.chain.length === 1) {
+    $('how-to').open = true;
+    $('menu').showModal();
+  }
 }
 
 init();
-registerServiceWorker();

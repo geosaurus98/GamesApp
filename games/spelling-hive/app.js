@@ -1,26 +1,31 @@
 import {
-  RANKS, maxScore, rankFor, newGame, submitWord, isPangram, wordScore,
+  RANKS, maxScore, rankFor, newGame, submitWord, isPangram, wordScore, recordDay, DONE_RANK,
 } from './logic.js';
+import { load, store, toast, dayNumber, fillStats } from '../../shared/util.js';
 import {
-  load, store, toast, vibrate, dayNumber, fillStats, registerServiceWorker,
-} from '../../shared/util.js';
+  $, startPage, dailyTabs, dialogOpen,
+} from '../../shared/shell.js';
+import { extendStreak, liveStreak } from '../../shared/stats.js';
+import { feedback } from '../../shared/feedback.js';
+
+startPage('spelling-hive');
 
 const DAILY_KEY = 'hive.daily.v1';
 const PRACTICE_KEY = 'hive.practice.v1';
 const MODE_KEY = 'hive.mode.v1';
+const STATS_KEY = 'hive.stats.v1';
 const GAP = 1.06; // spacing between hexes, in hex widths
 // Outer hex centres for a flat-topped honeycomb, in hex widths.
 const OUTER = [[0, -0.866], [0.75, -0.433], [0.75, 0.433], [0, 0.866], [-0.75, 0.433], [-0.75, -0.433]];
 
-const $ = (id) => document.getElementById(id);
 
 let puzzles = [];
 let dictionary = null; // big word list for bonus words, loaded lazily
-let mode = load(MODE_KEY, 'daily');
 let game = null;
 let typed = '';
 let outer = []; // outer letters in display order
 const today = dayNumber();
+const tabs = dailyTabs(MODE_KEY, today, switchMode);
 
 // ---------- data ----------
 
@@ -36,7 +41,7 @@ async function loadDictionary() {
 const dailyPuzzle = (day) => puzzles[((day % puzzles.length) + puzzles.length) % puzzles.length];
 
 function loadGame() {
-  if (mode === 'daily') {
+  if (tabs.mode === 'daily') {
     const saved = load(DAILY_KEY, null);
     game = saved?.day === today ? saved : newGame(dailyPuzzle(today), 'daily', today);
   } else {
@@ -55,7 +60,8 @@ function newPractice() {
 }
 
 function save() {
-  store(mode === 'daily' ? DAILY_KEY : PRACTICE_KEY, game);
+  store(tabs.mode === 'daily' ? DAILY_KEY : PRACTICE_KEY, game);
+  if (game.mode === 'daily' && game.score) store(STATS_KEY, recordDay(load(STATS_KEY, null), game, extendStreak));
 }
 
 // ---------- rendering ----------
@@ -92,6 +98,8 @@ function renderProgress() {
   $('rank').textContent = rank.name;
   $('score').textContent = game.score;
   $('track-fill').style.width = `${Math.min(100, (rank.index / (RANKS.length - 1)) * 100)}%`;
+  const streak = liveStreak(load(STATS_KEY, null), today);
+  $('streak').textContent = game.mode !== 'daily' ? '' : `${rank.index >= DONE_RANK ? '✓ Done today' : `Reach ${RANKS[DONE_RANK][0]} to finish`}${streak ? ` · 🔥 ${streak}` : ''}`;
   $('next-rank').textContent = rank.next
     ? `${rank.next.toGo} point${rank.next.toGo === 1 ? '' : 's'} to ${rank.next.name}`
     : 'You found every word! 🐝';
@@ -113,14 +121,8 @@ function renderFound() {
   }));
 }
 
-function renderTabs() {
-  $('tab-daily').classList.toggle('on', mode === 'daily');
-  $('tab-practice').classList.toggle('on', mode === 'practice');
-  $('tab-daily').textContent = `Daily #${today + 1}`;
-}
-
 function renderAll() {
-  renderTabs();
+  tabs.render();
   buildHive();
   renderEntry();
   renderProgress();
@@ -145,7 +147,7 @@ function shake() {
   entry.classList.remove('shake');
   void entry.offsetWidth;
   entry.classList.add('shake');
-  vibrate([30, 30, 30]);
+  feedback('bad');
 }
 
 function enter() {
@@ -168,12 +170,12 @@ function enter() {
   renderFound();
   const after = rankFor(game.score, maxScore(game.puzzle));
   const prefix = res.bonus ? '★ Bonus! ' : '';
-  if (after.index > before && after.index >= 7) {
+  if (after.index > before && after.index >= DONE_RANK) {
     toast(`${prefix}+${res.points} · You reached ${after.name}!`, 2000);
-    vibrate([40, 60, 120]);
+    feedback('win');
   } else {
     toast(`${prefix}${res.message} +${res.points}`, 1100);
-    vibrate(res.pangram ? [40, 60, 40] : 10);
+    feedback(res.pangram ? 'good' : 'place');
   }
 }
 
@@ -197,7 +199,8 @@ $('enter-btn').addEventListener('click', enter);
 $('shuffle-btn').addEventListener('click', shuffle);
 
 document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || dialogOpen()) return;
+  if ((e.key === 'Enter' || e.key === ' ') && document.activeElement?.closest('button, a')) return;
   if (e.key === 'Enter') enter();
   else if (e.key === 'Backspace') backspace();
   else if (e.key === ' ') shuffle();
@@ -215,14 +218,10 @@ $('found-toggle').addEventListener('click', () => {
 // ---------- tabs, menu, answers ----------
 
 function switchMode(next) {
-  if (mode === next) return;
-  mode = next;
-  store(MODE_KEY, mode);
+  tabs.set(next);
   loadGame();
   renderAll();
 }
-$('tab-daily').addEventListener('click', () => switchMode('daily'));
-$('tab-practice').addEventListener('click', () => switchMode('practice'));
 
 $('menu-btn').addEventListener('click', () => {
   const max = maxScore(game.puzzle);
@@ -232,11 +231,8 @@ $('menu-btn').addEventListener('click', () => {
 
 $('new-practice').addEventListener('click', () => {
   $('menu').close();
-  mode = 'practice';
-  store(MODE_KEY, mode);
   store(PRACTICE_KEY, newPractice());
-  loadGame();
-  renderAll();
+  switchMode('practice');
 });
 
 $('reveal-btn').addEventListener('click', () => {
@@ -252,14 +248,6 @@ $('reveal-btn').addEventListener('click', () => {
   $('answers').showModal();
 });
 
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => btn.closest('dialog').close());
-}
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
-  });
-}
 
 // ---------- start ----------
 
@@ -276,4 +264,3 @@ async function init() {
 }
 
 init();
-registerServiceWorker();
