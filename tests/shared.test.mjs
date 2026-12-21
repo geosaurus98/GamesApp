@@ -152,6 +152,17 @@ function fakeStorage(data = {}, limit = Infinity) {
   };
 }
 
+test('mastermind: progress and fewest guesses on the home and stats pages', () => {
+  const get = from({
+    'mastermind.save.v1': { state: { level: 'hard', status: 'playing', guesses: [{}, {}] } },
+    'mastermind.best.v1': { easy: 3, hard: 7 },
+    'app.stats.v1': { games: { mastermind: { played: 4, won: 2 } } },
+  });
+  assert.equal(continueList(get)[0].note, 'Hard · 2 guesses');
+  const row = allStats(get, 0).rows.find((r) => r.game.id === 'mastermind');
+  assert.deepEqual([row.played, row.won, row.note], [4, 2, 'Fewest guesses: Easy 3 · Hard 7']);
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

@@ -75,6 +75,9 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
 - **Minesweeper**: tap to dig, long-press (or Flag mode) to flag, tap a
   number to clear around it. Easy, Medium and Hard boards sized for a phone
   held upright; the first tap is always safe. Best times per level.
+- **Mastermind**: crack a hidden colour code from the clues after each guess.
+  Easy, Classic and Hard, a shape on every colour, and your fewest guesses
+  per level.
 
 ## Put it on your phone
 

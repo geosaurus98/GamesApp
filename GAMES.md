@@ -48,7 +48,7 @@ Good for daily puzzles. Most can generate unlimited levels from code.
 | **Flow Connect** | Draw pipes to join matching coloured dots so every square is filled and no pipes cross. | 🟡 | 💡 |
 | **Tents & Trees / Star Battle** | Small logic grids with one simple placement rule. Great daily puzzles. | 🟡 | 💡 |
 | **24** | Use four numbers and + − × ÷ to make 24. Quick rounds against the clock. | 🟢 | 💡 |
-| **Mastermind** | Crack a hidden colour code; get black/white peg feedback each guess. | 🟢 | 💡 |
+| **Mastermind** | Crack a hidden colour code; get peg feedback after each guess. | 🟢 | ✅ |
 
 ## Card games
 
