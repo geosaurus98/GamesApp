@@ -89,7 +89,7 @@ of these.
 
 | Game | How it plays | Build | Status |
 |---|---|---|---|
-| **Yahtzee-style** | Roll five dice up to three times and fill a scorecard. | 🟢 | 💡 |
+| **Five Dice** | Roll five dice up to three times and fill a scorecard. | 🟢 | ✅ |
 | **Farkle** | Push your luck rolling for points; bust and lose the turn's score. | 🟢 | 💡 |
 | **Liar's Dice** | Bluff about hidden dice against computer players. | 🟡 | 💡 |
 | **Shut the Box** | Roll two dice and flip down tiles that add up to the total. | 🟢 | 💡 |

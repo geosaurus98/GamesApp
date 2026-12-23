@@ -272,6 +272,19 @@ export const GAMES = [
     },
   },
   {
+    id: 'five-dice', name: 'Five Dice', emoji: '🎲', category: 'Board', prefix: 'dice.',
+    desc: 'Roll, hold and fill your scorecard.',
+    progress(get) {
+      const s = get('dice.save.v1')?.state;
+      const n = s?.status === 'playing' ? Object.keys(s.scores).length : 0;
+      return n || s?.rolls ? `Turn ${n + 1} of 13` : null;
+    },
+    stats(get) {
+      const best = get('dice.best.v1');
+      return { ...counted(get, this.id), scoreOnly: true, note: best ? `Best ${best}` : '' };
+    },
+  },
+  {
     id: '2048', name: '2048', emoji: '🧮', category: 'Puzzles', prefix: '2048.',
     desc: 'Swipe and merge numbers to reach 2048.',
     progress(get) {

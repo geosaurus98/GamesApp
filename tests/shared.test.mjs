@@ -207,6 +207,17 @@ test('colour flood: progress and fewest moves on the home and stats pages', () =
   assert.deepEqual([row.played, row.won, row.note], [5, 3, 'Fewest moves: Easy 14']);
 });
 
+test('five dice: progress and best score on the home and stats pages', () => {
+  const get = from({
+    'dice.save.v1': { state: { status: 'playing', rolls: 1, scores: { ones: 3, chance: 20 } } },
+    'dice.best.v1': 241,
+    'app.stats.v1': { games: { 'five-dice': { played: 4, won: 0 } } },
+  });
+  assert.equal(continueList(get)[0].note, 'Turn 3 of 13');
+  const row = allStats(get, 0).rows.find((r) => r.game.id === 'five-dice');
+  assert.deepEqual([row.played, row.note], [4, 'Best 241']);
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

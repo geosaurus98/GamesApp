@@ -90,6 +90,8 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
 - **Colour Flood**: turn the whole board one colour from the top-left corner.
   Three sizes, every board winnable within its move limit, and your fewest
   moves per size.
+- **Five Dice**: thirteen turns of up to three rolls. Hold the dice you want,
+  fill your scorecard and beat your best total.
 
 ## Put it on your phone
 
