@@ -1,7 +1,7 @@
 // Offline support: serve from cache, refresh the cache in the background.
 // Bump VERSION when the file list changes. tests/offline.test.mjs fails if a
 // file is missing from the list.
-const VERSION = 'v21';
+const VERSION = 'v25';
 const CACHE = `gamesapp-${VERSION}`;
 const ASSETS = [
   './',
@@ -95,6 +95,27 @@ const ASSETS = [
   './games/colour-flood/style.css',
   './games/colour-flood/app.js',
   './games/colour-flood/logic.js',
+  './games/five-dice/',
+  './games/five-dice/index.html',
+  './games/five-dice/style.css',
+  './games/five-dice/app.js',
+  './games/five-dice/logic.js',
+  './games/reversi/',
+  './games/reversi/index.html',
+  './games/reversi/style.css',
+  './games/reversi/app.js',
+  './games/reversi/logic.js',
+  './games/word-search/',
+  './games/word-search/index.html',
+  './games/word-search/style.css',
+  './games/word-search/app.js',
+  './games/word-search/logic.js',
+  './games/word-search/themes.js',
+  './games/math-cages/',
+  './games/math-cages/index.html',
+  './games/math-cages/style.css',
+  './games/math-cages/app.js',
+  './games/math-cages/logic.js',
   './games/sudoku/',
   './games/sudoku/index.html',
   './games/sudoku/style.css',

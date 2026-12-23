@@ -90,6 +90,15 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
 - **Colour Flood**: turn the whole board one colour from the top-left corner.
   Three sizes, every board winnable within its move limit, and your fewest
   moves per size.
+- **Five Dice**: thirteen turns of up to three rolls. Hold the dice you want,
+  fill your scorecard and beat your best total.
+- **Reversi**: trap the other colour to flip it, against three levels of
+  computer or a friend on the same phone. Undo and auto-save.
+- **Word Search**: swipe to find hidden words. Six themes, three sizes and best
+  times.
+- **Math Cages**: a number grid where each outlined cage must add, subtract,
+  multiply or divide to its total. 4×4 to 6×6, one answer each, with notes,
+  undo and best times.
 
 ## Put it on your phone
 

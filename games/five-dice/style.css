@@ -1,0 +1,74 @@
+.card {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: center;
+  gap: 8px;
+  padding: 8px 10px;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+}
+.col { display: flex; flex-direction: column; gap: 4px; }
+.line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 10px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+}
+button.line { cursor: pointer; }
+.line b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.line.open b { color: var(--muted); font-weight: 600; }
+.line.chosen { border-color: var(--text); }
+.line.chosen b { color: var(--text); }
+.line.used { background: var(--soft); }
+.line.extra { background: transparent; color: var(--muted); font-size: 13px; }
+:root[data-contrast="high"] button.line:not(.chosen) { border-color: var(--line); }
+
+.info {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 14px 0;
+  font-weight: 800;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dice {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 8px 0;
+}
+.die-slot { text-align: center; }
+.die {
+  --s: min(58px, calc((100vw - 56px) / 5));
+  width: var(--s);
+  height: var(--s);
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  padding: 7px;
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+}
+.die i { width: 9px; height: 9px; border-radius: 50%; place-self: center; }
+.die i.on { background: #2b2418; }
+.die.blank { opacity: 0.35; }
+.die[aria-pressed="true"] { border-color: var(--text); border-width: 5px; padding: 5px; background: var(--accent); }
+.die-slot small { display: block; min-height: 16px; font-size: 12px; font-weight: 800; }
+
+.actions { padding: 6px 12px 12px; max-width: 560px; width: 100%; margin: 0 auto; }
+.actions .btn { width: 100%; }

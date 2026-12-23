@@ -28,7 +28,7 @@ tile styling.
 | **Word Ladder** | Turn COLD into WARM one letter at a time, every step a real word. Daily puzzle with a par score. | 🟢 | ✅ |
 | **Crossword Mini** | 5×5 crossword with short clues. Needs a clue list we write ourselves. | 🟡 | 💡 |
 | **Hangman** | Classic guess-the-letters, with categories and a cartoon banana instead of a stick figure. | 🟢 | 💡 |
-| **Word Search** | Find hidden words in a letter grid by swiping. Themed packs (animals, food, countries). | 🟢 | 💡 |
+| **Word Search** | Find hidden words in a letter grid by swiping. Themed packs (animals, food, countries). | 🟢 | ✅ |
 | **Letter Drop** | Tetris-meets-words: letters fall into columns; make words across or down to clear them. | 🔴 | 💡 |
 | **Scrabble Solo** | Play a full Scrabble-style board against a simple computer opponent with letter scores and bonus squares. | 🔴 | 💡 |
 
@@ -42,7 +42,7 @@ Good for daily puzzles. Most can generate unlimited levels from code.
 | **Sudoku** | 9×9 classic with pencil marks, mistake highlighting and Easy → Expert levels. | 🟡 | ✅ |
 | **Minesweeper** | Tap to reveal, long-press to flag. Three board sizes; the first tap is always safe. (Later: a no-guess mode.) | 🟢 | ✅ |
 | **Nonograms (Picross)** | Use row and column number clues to fill in squares and reveal a pixel picture. | 🟡 | ✅ |
-| **KenKen-style Math Grid** | Fill a grid so each row and column has each number once, and cages hit their target sums or products. | 🟡 | 💡 |
+| **Math Cages** | Fill a grid so each row and column has each number once, and cages hit their target sums or products. | 🟡 | ✅ |
 | **Lights Out** | Tapping a light toggles it and its neighbours. Turn them all off. | 🟢 | ✅ |
 | **Sliding Puzzle** | Classic 15-puzzle, with an option to use your own photo. | 🟢 | ✅ |
 | **Flow Connect** | Draw pipes to join matching coloured dots so every square is filled and no pipes cross. | 🟡 | 💡 |
@@ -78,7 +78,7 @@ of these.
 | **Connect Four** | Drop discs; four in a row wins. Computer opponent with difficulty levels. | 🟢 | ✅ |
 | **Dots and Boxes** | Take turns drawing lines; complete a box to score and go again. | 🟢 | 💡 |
 | **Checkers** | Forced captures, kings, simple computer opponent. | 🟡 | 💡 |
-| **Reversi (Othello)** | Flip your opponent's discs by surrounding them. | 🟡 | 💡 |
+| **Reversi** | Flip your opponent's discs by surrounding them. | 🟡 | ✅ |
 | **Mancala** | Sow seeds around the board; capture the most. | 🟢 | 💡 |
 | **Battleship** | Place your fleet, then take turns firing against the computer. | 🟡 | 💡 |
 | **Chess** | Full rules with a basic computer opponent and daily puzzles. | 🔴 | 💡 |
@@ -89,7 +89,7 @@ of these.
 
 | Game | How it plays | Build | Status |
 |---|---|---|---|
-| **Yahtzee-style** | Roll five dice up to three times and fill a scorecard. | 🟢 | 💡 |
+| **Five Dice** | Roll five dice up to three times and fill a scorecard. | 🟢 | ✅ |
 | **Farkle** | Push your luck rolling for points; bust and lose the turn's score. | 🟢 | 💡 |
 | **Liar's Dice** | Bluff about hidden dice against computer players. | 🟡 | 💡 |
 | **Shut the Box** | Roll two dice and flip down tiles that add up to the total. | 🟢 | 💡 |

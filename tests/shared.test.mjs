@@ -207,6 +207,42 @@ test('colour flood: progress and fewest moves on the home and stats pages', () =
   assert.deepEqual([row.played, row.won, row.note], [5, 3, 'Fewest moves: Easy 14']);
 });
 
+test('five dice: progress and best score on the home and stats pages', () => {
+  const get = from({
+    'dice.save.v1': { state: { status: 'playing', rolls: 1, scores: { ones: 3, chance: 20 } } },
+    'dice.best.v1': 241,
+    'app.stats.v1': { games: { 'five-dice': { played: 4, won: 0 } } },
+  });
+  assert.equal(continueList(get)[0].note, 'Turn 3 of 13');
+  const row = allStats(get, 0).rows.find((r) => r.game.id === 'five-dice');
+  assert.deepEqual([row.played, row.note], [4, 'Best 241']);
+});
+
+test('reversi: progress on the home page', () => {
+  const get = from({ 'reversi.save.v1': { mode: 'hard', state: { status: 'playing', history: [{}, {}] } } });
+  assert.equal(continueList(get)[0].note, 'Against the computer · 2 moves');
+});
+
+test('word search: progress and best times on the home and stats pages', () => {
+  const get = from({
+    'wordsearch.save.v1': { state: { status: 'playing', theme: 'Food', found: [{}], words: ['A', 'B', 'C'] } },
+    'wordsearch.best.v1': { easy: 45000 },
+    'app.stats.v1': { games: { 'word-search': { played: 2, won: 1 } } },
+  });
+  assert.equal(continueList(get)[0].note, 'Food · 1 of 3 words');
+  assert.equal(allStats(get, 0).rows.find((r) => r.game.id === 'word-search').note, 'Best: Easy 0:45');
+});
+
+test('math cages: progress and best times on the home and stats pages', () => {
+  const get = from({
+    'cages.save.v1': { state: { size: 4, status: 'playing', values: [1, 2, 0, 0] } },
+    'cages.best.v1': { hard: 600000 },
+    'app.stats.v1': { games: { 'math-cages': { played: 2, won: 1 } } },
+  });
+  assert.equal(continueList(get)[0].note, '4 × 4 · 2 of 4 filled');
+  assert.equal(allStats(get, 0).rows.find((r) => r.game.id === 'math-cages').note, 'Best: Hard 10:00');
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

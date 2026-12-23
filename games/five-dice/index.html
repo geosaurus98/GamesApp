@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5c518">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+  <title>Five Dice</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
+  <link rel="stylesheet" href="../../shared/game.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="../../" aria-label="Back to games">&#8249;</a>
+    <h1>Five Dice</h1>
+    <button id="menu-btn" class="icon-btn" aria-label="Menu">&#9776;</button>
+  </header>
+
+  <div class="info">
+    <span id="turn"></span>
+    <span id="total"></span>
+  </div>
+  <main id="card" class="card">
+    <div id="upper" class="col"></div>
+    <div id="lower" class="col"></div>
+  </main>
+
+  <div id="dice" class="dice" role="group" aria-label="Dice. Tap one to hold it."></div>
+  <footer class="actions">
+    <button id="roll-btn" class="btn primary">Roll</button>
+  </footer>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <dialog id="menu">
+    <h2>Five Dice</h2>
+    <button class="btn primary wide" id="new-btn">New game</button>
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>Each turn you get up to <b>three rolls</b>. Tap a die to hold it.</li>
+        <li>Then tap a line to score it, and tap again to confirm. Each line is used once, even if it scores nothing.</li>
+        <li>3 or 4 of a kind add up all the dice. Full house is 25, small straight (four in a row) 30, large straight (five) 40, five of the same 50.</li>
+        <li>Score 63 or more in Ones to Sixes for a 35 point bonus.</li>
+      </ul>
+    </details>
+    <dl id="bests" class="stats-list"></dl>
+  </dialog>
+
+  <dialog id="result" data-end>
+    <div id="result-banner" class="banner"></div>
+    <dl id="result-stats" class="stats-list"></dl>
+    <button class="btn primary wide" id="again-btn">Play again</button>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

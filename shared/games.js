@@ -272,6 +272,57 @@ export const GAMES = [
     },
   },
   {
+    id: 'five-dice', name: 'Five Dice', emoji: '🎲', category: 'Board', prefix: 'dice.',
+    desc: 'Roll, hold and fill your scorecard.',
+    progress(get) {
+      const s = get('dice.save.v1')?.state;
+      const n = s?.status === 'playing' ? Object.keys(s.scores).length : 0;
+      return n || s?.rolls ? `Turn ${n + 1} of 13` : null;
+    },
+    stats(get) {
+      const best = get('dice.best.v1');
+      return { ...counted(get, this.id), scoreOnly: true, note: best ? `Best ${best}` : '' };
+    },
+  },
+  {
+    id: 'reversi', name: 'Reversi', emoji: '⚫', category: 'Board', prefix: 'reversi.',
+    desc: 'Trap and flip discs against the computer, or a friend.',
+    progress(get) {
+      const s = get('reversi.save.v1');
+      const n = s?.state.status === 'playing' ? s.state.history.length : 0;
+      return n ? `${s.mode === 'two' ? '2 players' : 'Against the computer'} · ${plural(n, 'move')}` : null;
+    },
+    stats(get) {
+      const c = counted(get, this.id);
+      return { ...c, note: c.played ? 'Against the computer' : '' };
+    },
+  },
+  {
+    id: 'word-search', name: 'Word Search', emoji: '🔎', category: 'Words', prefix: 'wordsearch.',
+    desc: 'Find the hidden words in themed letter grids.',
+    progress(get) {
+      const s = get('wordsearch.save.v1')?.state;
+      return s?.status === 'playing' && s.found.length ? `${s.theme} · ${s.found.length} of ${plural(s.words.length, 'word')}` : null;
+    },
+    stats(get) {
+      const note = bestTimes(get('wordsearch.best.v1'), [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]);
+      return { ...counted(get, this.id), solveOnly: true, note: note && `Best: ${note}` };
+    },
+  },
+  {
+    id: 'math-cages', name: 'Math Cages', emoji: '➗', category: 'Puzzles', prefix: 'cages.',
+    desc: 'Fill the grid so every cage makes its total.',
+    progress(get) {
+      const s = get('cages.save.v1')?.state;
+      const n = s?.status === 'playing' ? s.values.filter(Boolean).length : 0;
+      return n ? `${s.size} × ${s.size} · ${n} of ${s.values.length} filled` : null;
+    },
+    stats(get) {
+      const note = bestTimes(get('cages.best.v1'), [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]);
+      return { ...counted(get, this.id), solveOnly: true, note: note && `Best: ${note}` };
+    },
+  },
+  {
     id: '2048', name: '2048', emoji: '🧮', category: 'Puzzles', prefix: '2048.',
     desc: 'Swipe and merge numbers to reach 2048.',
     progress(get) {
