@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5c518">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+  <title>Reversi</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
+  <link rel="stylesheet" href="../../shared/game.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="../../" aria-label="Back to games">&#8249;</a>
+    <h1>Reversi</h1>
+    <button id="menu-btn" class="icon-btn" aria-label="Menu">&#9776;</button>
+  </header>
+
+  <section class="scores">
+    <div class="player one"><span class="dot"></span><span id="name1">You</span><b id="score1">2</b></div>
+    <div class="player two"><b id="score2">2</b><span id="name2">Computer</span><span class="dot"></span></div>
+  </section>
+
+  <div id="status" class="status" aria-live="polite"></div>
+
+  <main class="wrap">
+    <div id="board" class="board" role="group" aria-label="Board"></div>
+  </main>
+
+  <footer class="actions">
+    <button id="undo-btn" class="btn">Undo</button>
+    <button id="new-btn" class="btn primary">New game</button>
+  </footer>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <dialog id="menu">
+    <h2>Reversi</h2>
+    <button class="btn primary wide" data-mode="easy">Play the computer: Easy</button>
+    <button class="btn primary wide" data-mode="medium">Play the computer: Medium</button>
+    <button class="btn primary wide" data-mode="hard">Play the computer: Hard</button>
+    <button class="btn primary wide" data-mode="two">2 players on this phone</button>
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>Place a disc so that a line of the other colour is trapped between it and one of yours. Those discs turn to your colour.</li>
+        <li>The dots show where you can play. If you can't move, you miss a turn.</li>
+        <li>Black goes first. Most discs when nobody can move wins.</li>
+      </ul>
+    </details>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

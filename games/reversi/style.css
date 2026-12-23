@@ -1,0 +1,67 @@
+.scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px 14px 4px;
+}
+.player { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.player b { font-size: 26px; font-variant-numeric: tabular-nums; }
+.player.two { justify-content: flex-end; }
+.player.turn { text-decoration: underline 3px; text-underline-offset: 6px; }
+.dot, .disc { border-radius: 50%; border: 2px solid #16120c; }
+.dot { width: 20px; height: 20px; flex-shrink: 0; }
+.one .dot { border-color: #777; }
+.one .dot, .disc.p1 { background: #16120c; }
+.two .dot, .disc.p2 { background: #fff; }
+.disc.p1 { border-color: #777; }
+
+.status { min-height: 28px; text-align: center; font-weight: 700; font-size: 17px; padding: 4px 12px; }
+
+.wrap { flex: 1; min-height: 0; display: grid; place-items: center; padding: 4px 6px; }
+.board {
+  --size: min(calc(100vw - 12px), calc(100dvh - 232px), 500px);
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #0f4a2c;
+}
+.sq {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: #1f8a53;
+  cursor: pointer;
+}
+.sq:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+.disc { width: 82%; height: 82%; }
+.disc.turned { animation: turn 0.35s ease-out; }
+@keyframes turn { 50% { transform: scaleX(0.1); } }
+/* Where you can play. */
+.sq.can::after { content: ""; width: 28%; height: 28%; border-radius: 50%; background: rgba(255, 255, 255, 0.55); }
+/* The last disc played. */
+.sq.last .disc::after {
+  content: "";
+  position: absolute;
+  inset: 40%;
+  border-radius: 50%;
+  background: #e5383b;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 8px 12px 12px;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+}

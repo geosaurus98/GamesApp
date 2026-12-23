@@ -218,6 +218,11 @@ test('five dice: progress and best score on the home and stats pages', () => {
   assert.deepEqual([row.played, row.note], [4, 'Best 241']);
 });
 
+test('reversi: progress on the home page', () => {
+  const get = from({ 'reversi.save.v1': { mode: 'hard', state: { status: 'playing', history: [{}, {}] } } });
+  assert.equal(continueList(get)[0].note, 'Against the computer · 2 moves');
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

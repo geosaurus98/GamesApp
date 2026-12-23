@@ -78,7 +78,7 @@ of these.
 | **Connect Four** | Drop discs; four in a row wins. Computer opponent with difficulty levels. | 🟢 | ✅ |
 | **Dots and Boxes** | Take turns drawing lines; complete a box to score and go again. | 🟢 | 💡 |
 | **Checkers** | Forced captures, kings, simple computer opponent. | 🟡 | 💡 |
-| **Reversi (Othello)** | Flip your opponent's discs by surrounding them. | 🟡 | 💡 |
+| **Reversi** | Flip your opponent's discs by surrounding them. | 🟡 | ✅ |
 | **Mancala** | Sow seeds around the board; capture the most. | 🟢 | 💡 |
 | **Battleship** | Place your fleet, then take turns firing against the computer. | 🟡 | 💡 |
 | **Chess** | Full rules with a basic computer opponent and daily puzzles. | 🔴 | 💡 |

@@ -92,6 +92,8 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
   moves per size.
 - **Five Dice**: thirteen turns of up to three rolls. Hold the dice you want,
   fill your scorecard and beat your best total.
+- **Reversi**: trap the other colour to flip it, against three levels of
+  computer or a friend on the same phone. Undo and auto-save.
 
 ## Put it on your phone
 

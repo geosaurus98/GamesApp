@@ -285,6 +285,19 @@ export const GAMES = [
     },
   },
   {
+    id: 'reversi', name: 'Reversi', emoji: '⚫', category: 'Board', prefix: 'reversi.',
+    desc: 'Trap and flip discs against the computer, or a friend.',
+    progress(get) {
+      const s = get('reversi.save.v1');
+      const n = s?.state.status === 'playing' ? s.state.history.length : 0;
+      return n ? `${s.mode === 'two' ? '2 players' : 'Against the computer'} · ${plural(n, 'move')}` : null;
+    },
+    stats(get) {
+      const c = counted(get, this.id);
+      return { ...c, note: c.played ? 'Against the computer' : '' };
+    },
+  },
+  {
     id: '2048', name: '2048', emoji: '🧮', category: 'Puzzles', prefix: '2048.',
     desc: 'Swipe and merge numbers to reach 2048.',
     progress(get) {
