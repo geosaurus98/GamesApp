@@ -298,6 +298,18 @@ export const GAMES = [
     },
   },
   {
+    id: 'word-search', name: 'Word Search', emoji: '🔎', category: 'Words', prefix: 'wordsearch.',
+    desc: 'Find the hidden words in themed letter grids.',
+    progress(get) {
+      const s = get('wordsearch.save.v1')?.state;
+      return s?.status === 'playing' && s.found.length ? `${s.theme} · ${s.found.length} of ${plural(s.words.length, 'word')}` : null;
+    },
+    stats(get) {
+      const note = bestTimes(get('wordsearch.best.v1'), [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]);
+      return { ...counted(get, this.id), solveOnly: true, note: note && `Best: ${note}` };
+    },
+  },
+  {
     id: '2048', name: '2048', emoji: '🧮', category: 'Puzzles', prefix: '2048.',
     desc: 'Swipe and merge numbers to reach 2048.',
     progress(get) {

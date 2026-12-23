@@ -28,7 +28,7 @@ tile styling.
 | **Word Ladder** | Turn COLD into WARM one letter at a time, every step a real word. Daily puzzle with a par score. | 🟢 | ✅ |
 | **Crossword Mini** | 5×5 crossword with short clues. Needs a clue list we write ourselves. | 🟡 | 💡 |
 | **Hangman** | Classic guess-the-letters, with categories and a cartoon banana instead of a stick figure. | 🟢 | 💡 |
-| **Word Search** | Find hidden words in a letter grid by swiping. Themed packs (animals, food, countries). | 🟢 | 💡 |
+| **Word Search** | Find hidden words in a letter grid by swiping. Themed packs (animals, food, countries). | 🟢 | ✅ |
 | **Letter Drop** | Tetris-meets-words: letters fall into columns; make words across or down to clear them. | 🔴 | 💡 |
 | **Scrabble Solo** | Play a full Scrabble-style board against a simple computer opponent with letter scores and bonus squares. | 🔴 | 💡 |
 

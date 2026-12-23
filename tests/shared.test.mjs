@@ -223,6 +223,16 @@ test('reversi: progress on the home page', () => {
   assert.equal(continueList(get)[0].note, 'Against the computer · 2 moves');
 });
 
+test('word search: progress and best times on the home and stats pages', () => {
+  const get = from({
+    'wordsearch.save.v1': { state: { status: 'playing', theme: 'Food', found: [{}], words: ['A', 'B', 'C'] } },
+    'wordsearch.best.v1': { easy: 45000 },
+    'app.stats.v1': { games: { 'word-search': { played: 2, won: 1 } } },
+  });
+  assert.equal(continueList(get)[0].note, 'Food · 1 of 3 words');
+  assert.equal(allStats(get, 0).rows.find((r) => r.game.id === 'word-search').note, 'Best: Easy 0:45');
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

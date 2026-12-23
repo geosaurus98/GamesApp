@@ -94,6 +94,8 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
   fill your scorecard and beat your best total.
 - **Reversi**: trap the other colour to flip it, against three levels of
   computer or a friend on the same phone. Undo and auto-save.
+- **Word Search**: swipe to find hidden words. Six themes, three sizes and best
+  times.
 
 ## Put it on your phone
 
