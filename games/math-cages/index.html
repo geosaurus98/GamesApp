@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5c518">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+  <title>Math Cages</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
+  <link rel="stylesheet" href="../../shared/game.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="../../" aria-label="Back to games">&#8249;</a>
+    <h1>Math Cages</h1>
+    <button id="menu-btn" class="icon-btn" aria-label="Menu">&#9776;</button>
+  </header>
+
+  <div class="info">
+    <span id="level"></span>
+    <span id="timer" title="Time">0:00</span>
+  </div>
+  <main class="wrap">
+    <div id="board" class="board" role="group" aria-label="Grid"></div>
+  </main>
+  <div id="pad" class="pad" role="group" aria-label="Numbers"></div>
+  <footer class="actions">
+    <button id="undo-btn" class="btn">Undo</button>
+    <button id="erase-btn" class="btn">Erase</button>
+    <button id="notes-btn" class="btn" aria-pressed="false">Notes</button>
+    <button id="new-btn" class="btn primary">New</button>
+  </footer>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <dialog id="menu">
+    <h2>Math Cages</h2>
+    <button class="btn primary wide" data-level="easy">Easy <small>4 × 4</small></button>
+    <button class="btn primary wide" data-level="medium">Medium <small>5 × 5</small></button>
+    <button class="btn primary wide" data-level="hard">Hard <small>6 × 6</small></button>
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>Fill the grid so every row and column has each number once.</li>
+        <li>The numbers in each outlined cage must make its total: <b>+</b> add, <b>×</b> multiply, <b>−</b> take the smaller from the larger, <b>÷</b> divide the larger by the smaller.</li>
+        <li>A number can repeat inside a cage if it isn't in the same row or column.</li>
+        <li>Each puzzle has one answer.</li>
+      </ul>
+    </details>
+    <dl id="bests" class="stats-list"></dl>
+  </dialog>
+
+  <dialog id="result" data-end>
+    <div id="result-banner" class="banner"></div>
+    <dl id="result-stats" class="stats-list"></dl>
+    <button class="btn primary wide" id="again-btn">Play again</button>
+    <button class="btn wide" id="level-btn">Change level</button>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

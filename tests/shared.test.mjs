@@ -233,6 +233,16 @@ test('word search: progress and best times on the home and stats pages', () => {
   assert.equal(allStats(get, 0).rows.find((r) => r.game.id === 'word-search').note, 'Best: Easy 0:45');
 });
 
+test('math cages: progress and best times on the home and stats pages', () => {
+  const get = from({
+    'cages.save.v1': { state: { size: 4, status: 'playing', values: [1, 2, 0, 0] } },
+    'cages.best.v1': { hard: 600000 },
+    'app.stats.v1': { games: { 'math-cages': { played: 2, won: 1 } } },
+  });
+  assert.equal(continueList(get)[0].note, '4 × 4 · 2 of 4 filled');
+  assert.equal(allStats(get, 0).rows.find((r) => r.game.id === 'math-cages').note, 'Best: Hard 10:00');
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

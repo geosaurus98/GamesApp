@@ -310,6 +310,19 @@ export const GAMES = [
     },
   },
   {
+    id: 'math-cages', name: 'Math Cages', emoji: '➗', category: 'Puzzles', prefix: 'cages.',
+    desc: 'Fill the grid so every cage makes its total.',
+    progress(get) {
+      const s = get('cages.save.v1')?.state;
+      const n = s?.status === 'playing' ? s.values.filter(Boolean).length : 0;
+      return n ? `${s.size} × ${s.size} · ${n} of ${s.values.length} filled` : null;
+    },
+    stats(get) {
+      const note = bestTimes(get('cages.best.v1'), [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]);
+      return { ...counted(get, this.id), solveOnly: true, note: note && `Best: ${note}` };
+    },
+  },
+  {
     id: '2048', name: '2048', emoji: '🧮', category: 'Puzzles', prefix: '2048.',
     desc: 'Swipe and merge numbers to reach 2048.',
     progress(get) {

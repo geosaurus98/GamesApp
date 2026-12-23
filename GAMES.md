@@ -42,7 +42,7 @@ Good for daily puzzles. Most can generate unlimited levels from code.
 | **Sudoku** | 9×9 classic with pencil marks, mistake highlighting and Easy → Expert levels. | 🟡 | ✅ |
 | **Minesweeper** | Tap to reveal, long-press to flag. Three board sizes; the first tap is always safe. (Later: a no-guess mode.) | 🟢 | ✅ |
 | **Nonograms (Picross)** | Use row and column number clues to fill in squares and reveal a pixel picture. | 🟡 | ✅ |
-| **KenKen-style Math Grid** | Fill a grid so each row and column has each number once, and cages hit their target sums or products. | 🟡 | 💡 |
+| **Math Cages** | Fill a grid so each row and column has each number once, and cages hit their target sums or products. | 🟡 | ✅ |
 | **Lights Out** | Tapping a light toggles it and its neighbours. Turn them all off. | 🟢 | ✅ |
 | **Sliding Puzzle** | Classic 15-puzzle, with an option to use your own photo. | 🟢 | ✅ |
 | **Flow Connect** | Draw pipes to join matching coloured dots so every square is filled and no pipes cross. | 🟡 | 💡 |
