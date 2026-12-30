@@ -243,6 +243,11 @@ test('math cages: progress and best times on the home and stats pages', () => {
   assert.equal(allStats(get, 0).rows.find((r) => r.game.id === 'math-cages').note, 'Best: Hard 10:00');
 });
 
+test('checkers: progress on the home page', () => {
+  const get = from({ 'checkers.save.v1': { mode: 'two', state: { status: 'playing', history: [{}] } } });
+  assert.equal(continueList(get)[0].note, '2 players · 1 move');
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

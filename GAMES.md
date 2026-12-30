@@ -77,7 +77,7 @@ of these.
 | **Tic-Tac-Toe** | Including an "Ultimate" 9-board version. | 🟢 | 💡 |
 | **Connect Four** | Drop discs; four in a row wins. Computer opponent with difficulty levels. | 🟢 | ✅ |
 | **Dots and Boxes** | Take turns drawing lines; complete a box to score and go again. | 🟢 | 💡 |
-| **Checkers** | Forced captures, kings, simple computer opponent. | 🟡 | 💡 |
+| **Checkers** | Forced captures, kings, simple computer opponent. | 🟡 | ✅ |
 | **Reversi** | Flip your opponent's discs by surrounding them. | 🟡 | ✅ |
 | **Mancala** | Sow seeds around the board; capture the most. | 🟢 | 💡 |
 | **Battleship** | Place your fleet, then take turns firing against the computer. | 🟡 | 💡 |
