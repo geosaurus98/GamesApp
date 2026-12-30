@@ -258,6 +258,16 @@ test('dot pipes: progress and best times on the home and stats pages', () => {
   assert.equal(allStats(get, 0).rows.find((r) => r.game.id === 'dot-pipes').note, 'Best: Medium 1:15');
 });
 
+test('word grid: progress and best scores on the home and stats pages', () => {
+  const get = from({
+    'wordgrid.save.v1': { state: { status: 'playing', found: ['cat', 'dog'] } },
+    'wordgrid.best.v1': { 4: 37 },
+    'app.stats.v1': { games: { 'word-grid': { played: 3, won: 0 } } },
+  });
+  assert.equal(continueList(get)[0].note, 'Paused · 2 words');
+  assert.equal(allStats(get, 0).rows.find((r) => r.game.id === 'word-grid').note, 'Best: 4×4 37');
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

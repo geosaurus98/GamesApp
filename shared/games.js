@@ -349,6 +349,19 @@ export const GAMES = [
     },
   },
   {
+    id: 'word-grid', name: 'Word Grid', emoji: '🔠', category: 'Words', prefix: 'wordgrid.',
+    desc: 'Swipe letters into words before the clock runs out.',
+    progress(get) {
+      const s = get('wordgrid.save.v1')?.state;
+      return s?.status === 'playing' ? `Paused · ${plural(s.found.length, 'word')}` : null;
+    },
+    stats(get) {
+      const best = get('wordgrid.best.v1') ?? {};
+      const note = Object.keys(best).map((n) => `${n}×${n} ${best[n]}`).join(' · ');
+      return { ...counted(get, this.id), scoreOnly: true, note: note && `Best: ${note}` };
+    },
+  },
+  {
     id: '2048', name: '2048', emoji: '🧮', category: 'Puzzles', prefix: '2048.',
     desc: 'Swipe and merge numbers to reach 2048.',
     progress(get) {
