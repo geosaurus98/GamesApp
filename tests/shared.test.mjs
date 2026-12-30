@@ -248,6 +248,16 @@ test('checkers: progress on the home page', () => {
   assert.equal(continueList(get)[0].note, '2 players · 1 move');
 });
 
+test('dot pipes: progress and best times on the home and stats pages', () => {
+  const get = from({
+    'pipes.save.v1': { state: { size: 5, status: 'playing', paths: [[0, 1], [5], []] } },
+    'pipes.best.v1': { medium: 75000 },
+    'app.stats.v1': { games: { 'dot-pipes': { played: 2, won: 1 } } },
+  });
+  assert.equal(continueList(get)[0].note, '5 × 5 · 1 pipe drawn');
+  assert.equal(allStats(get, 0).rows.find((r) => r.game.id === 'dot-pipes').note, 'Best: Medium 1:15');
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

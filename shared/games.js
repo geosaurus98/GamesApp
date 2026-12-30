@@ -336,6 +336,19 @@ export const GAMES = [
     },
   },
   {
+    id: 'dot-pipes', name: 'Dot Pipes', emoji: '🔗', category: 'Puzzles', prefix: 'pipes.',
+    desc: 'Join the matching dots and fill every square.',
+    progress(get) {
+      const s = get('pipes.save.v1')?.state;
+      const n = s?.status === 'playing' ? s.paths.filter((p) => p.length > 1).length : 0;
+      return n ? `${s.size} × ${s.size} · ${plural(n, 'pipe')} drawn` : null;
+    },
+    stats(get) {
+      const note = bestTimes(get('pipes.best.v1'), [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']]);
+      return { ...counted(get, this.id), solveOnly: true, note: note && `Best: ${note}` };
+    },
+  },
+  {
     id: '2048', name: '2048', emoji: '🧮', category: 'Puzzles', prefix: '2048.',
     desc: 'Swipe and merge numbers to reach 2048.',
     progress(get) {

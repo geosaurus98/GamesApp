@@ -101,6 +101,8 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
   undo and best times.
 - **Checkers**: against three levels of computer or a friend, with forced
   jumps, kings, undo and auto-save.
+- **Dot Pipes**: drag to join matching dots without crossing, filling every
+  square. Three sizes and best times.
 
 ## Put it on your phone
 

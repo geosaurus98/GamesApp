@@ -45,7 +45,7 @@ Good for daily puzzles. Most can generate unlimited levels from code.
 | **Math Cages** | Fill a grid so each row and column has each number once, and cages hit their target sums or products. | 🟡 | ✅ |
 | **Lights Out** | Tapping a light toggles it and its neighbours. Turn them all off. | 🟢 | ✅ |
 | **Sliding Puzzle** | Classic 15-puzzle, with an option to use your own photo. | 🟢 | ✅ |
-| **Flow Connect** | Draw pipes to join matching coloured dots so every square is filled and no pipes cross. | 🟡 | 💡 |
+| **Dot Pipes** | Draw pipes to join matching coloured dots so every square is filled and no pipes cross. | 🟡 | ✅ |
 | **Tents & Trees / Star Battle** | Small logic grids with one simple placement rule. Great daily puzzles. | 🟡 | 💡 |
 | **24** | Use four numbers and + − × ÷ to make 24. Quick rounds against the clock. | 🟢 | 💡 |
 | **Colour Flood** | Turn the whole board one colour from the corner before the moves run out. | 🟢 | ✅ |
