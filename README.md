@@ -105,6 +105,8 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
   square. Three sizes and best times.
 - **Word Grid**: three minutes to swipe as many words as you can from a 4×4
   or 5×5 grid of letters, then see what you missed.
+- **Hearts**: the trick-taking classic against three computer players, with
+  passing, shooting the moon and auto-save.
 
 ## Put it on your phone
 

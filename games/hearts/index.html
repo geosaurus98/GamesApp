@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5c518">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+  <title>Hearts</title>
+  <script src="../../shared/theme.js"></script>
+  <link rel="stylesheet" href="../../shared/theme.css">
+  <link rel="stylesheet" href="../../shared/game.css">
+  <link rel="stylesheet" href="../../shared/flat-card.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="../../" aria-label="Back to games">&#8249;</a>
+    <h1>Hearts</h1>
+    <button id="menu-btn" class="icon-btn" aria-label="Menu">&#9776;</button>
+  </header>
+
+  <main class="felt">
+    <section id="opponents" class="opponents"></section>
+    <section class="table">
+      <div id="seat-2" class="seat seat-2"></div>
+      <div id="seat-1" class="seat seat-1"></div>
+      <div id="status" class="status" aria-live="polite"></div>
+      <div id="seat-3" class="seat seat-3"></div>
+      <div id="seat-0" class="seat seat-0"></div>
+    </section>
+    <div id="hand" class="hand" role="group" aria-label="Your cards"></div>
+  </main>
+
+  <footer class="actions">
+    <div class="score-line" id="score-line"></div>
+    <button class="btn primary" id="action-btn" hidden></button>
+  </footer>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <dialog id="menu">
+    <h2>Hearts</h2>
+    <button class="btn primary wide" id="new-btn">New game</button>
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>Lowest score wins. Each heart you take is 1 point and the queen of spades is 13.</li>
+        <li>Pass three cards before each hand: left, right, across, then no pass.</li>
+        <li>The two of clubs leads. Follow suit if you can; the highest card of that suit takes the trick.</li>
+        <li>No points on the first trick. Hearts can't be led until one has been played.</li>
+        <li>Take every point in a hand (shoot the moon) and the others get 26 instead.</li>
+        <li>The game ends when someone reaches 100.</li>
+      </ul>
+    </details>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

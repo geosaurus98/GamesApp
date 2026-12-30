@@ -362,6 +362,19 @@ export const GAMES = [
     },
   },
   {
+    id: 'hearts', name: 'Hearts', emoji: '♥️', category: 'Cards', prefix: 'hearts.',
+    desc: 'Dodge the hearts and the queen of spades.',
+    progress(get) {
+      const s = get('hearts.save.v1')?.state;
+      const under = s && s.phase !== 'gameOver' && (s.handNo > 0 || s.played > 0);
+      return under ? `Hand ${s.handNo + 1} · you have ${plural(s.scores[0], 'point')}` : null;
+    },
+    stats(get) {
+      const c = counted(get, this.id);
+      return { ...c, note: c.played ? 'Full games to 100' : '' };
+    },
+  },
+  {
     id: '2048', name: '2048', emoji: '🧮', category: 'Puzzles', prefix: '2048.',
     desc: 'Swipe and merge numbers to reach 2048.',
     progress(get) {

@@ -268,6 +268,11 @@ test('word grid: progress and best scores on the home and stats pages', () => {
   assert.equal(allStats(get, 0).rows.find((r) => r.game.id === 'word-grid').note, 'Best: 4×4 37');
 });
 
+test('hearts: progress on the home page', () => {
+  const get = from({ 'hearts.save.v1': { state: { phase: 'playing', handNo: 2, played: 3, scores: [21, 0, 0, 0] } } });
+  assert.equal(continueList(get)[0].note, 'Hand 3 · you have 21 points');
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {
