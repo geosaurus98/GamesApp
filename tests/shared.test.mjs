@@ -243,6 +243,36 @@ test('math cages: progress and best times on the home and stats pages', () => {
   assert.equal(allStats(get, 0).rows.find((r) => r.game.id === 'math-cages').note, 'Best: Hard 10:00');
 });
 
+test('checkers: progress on the home page', () => {
+  const get = from({ 'checkers.save.v1': { mode: 'two', state: { status: 'playing', history: [{}] } } });
+  assert.equal(continueList(get)[0].note, '2 players · 1 move');
+});
+
+test('dot pipes: progress and best times on the home and stats pages', () => {
+  const get = from({
+    'pipes.save.v1': { state: { size: 5, status: 'playing', paths: [[0, 1], [5], []] } },
+    'pipes.best.v1': { medium: 75000 },
+    'app.stats.v1': { games: { 'dot-pipes': { played: 2, won: 1 } } },
+  });
+  assert.equal(continueList(get)[0].note, '5 × 5 · 1 pipe drawn');
+  assert.equal(allStats(get, 0).rows.find((r) => r.game.id === 'dot-pipes').note, 'Best: Medium 1:15');
+});
+
+test('word grid: progress and best scores on the home and stats pages', () => {
+  const get = from({
+    'wordgrid.save.v1': { state: { status: 'playing', found: ['cat', 'dog'] } },
+    'wordgrid.best.v1': { 4: 37 },
+    'app.stats.v1': { games: { 'word-grid': { played: 3, won: 0 } } },
+  });
+  assert.equal(continueList(get)[0].note, 'Paused · 2 words');
+  assert.equal(allStats(get, 0).rows.find((r) => r.game.id === 'word-grid').note, 'Best: 4×4 37');
+});
+
+test('hearts: progress on the home page', () => {
+  const get = from({ 'hearts.save.v1': { state: { phase: 'playing', handNo: 2, played: 3, scores: [21, 0, 0, 0] } } });
+  assert.equal(continueList(get)[0].note, 'Hand 3 · you have 21 points');
+});
+
 test('every key the games save is included in a backup', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const id of readdirSync('games')) {

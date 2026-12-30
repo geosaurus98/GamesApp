@@ -99,6 +99,14 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
 - **Math Cages**: a number grid where each outlined cage must add, subtract,
   multiply or divide to its total. 4×4 to 6×6, one answer each, with notes,
   undo and best times.
+- **Checkers**: against three levels of computer or a friend, with forced
+  jumps, kings, undo and auto-save.
+- **Dot Pipes**: drag to join matching dots without crossing, filling every
+  square. Three sizes and best times.
+- **Word Grid**: three minutes to swipe as many words as you can from a 4×4
+  or 5×5 grid of letters, then see what you missed.
+- **Hearts**: the trick-taking classic against three computer players, with
+  passing, shooting the moon and auto-save.
 
 ## Put it on your phone
 

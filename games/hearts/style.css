@@ -1,0 +1,73 @@
+.felt {
+  --cw: min(48px, calc((100vw - 52px) / 7));
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 6px;
+  background: radial-gradient(circle at 50% 40%, #2f7d4f, #1c5534);
+  color: #fff;
+  overflow: auto;
+}
+:root[data-contrast="high"] .felt { background: #003d1f; }
+
+.opponents { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.opp {
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 13px;
+  background: rgba(0, 0, 0, 0.18);
+}
+.opp b { display: block; font-size: 14px; }
+.opp.turn, .seat.turn { border-color: var(--accent); }
+
+.table {
+  display: grid;
+  grid-template-areas: ". across ." "left status right" ". you .";
+  grid-template-columns: 1fr minmax(0, 2fr) 1fr;
+  align-items: center;
+  justify-items: center;
+  gap: 4px;
+}
+.seat {
+  width: calc(var(--cw) + 8px);
+  height: calc(var(--cw) * 1.4 + 8px);
+  display: grid;
+  place-items: center;
+  border: 2px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+}
+.seat-0 { grid-area: you; }
+.seat-1 { grid-area: left; }
+.seat-2 { grid-area: across; }
+.seat-3 { grid-area: right; }
+.status { grid-area: status; text-align: center; font-weight: 800; font-size: 15px; }
+
+.hand {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 3px;
+  padding-top: 10px;
+  min-height: calc(var(--cw) * 2.8 + 24px);
+  align-content: flex-start;
+}
+.hand .flat-card { cursor: pointer; transition: transform 0.12s ease; }
+.hand .flat-card.dim { filter: brightness(0.62); }
+.hand .flat-card.chosen { transform: translateY(-9px); box-shadow: 0 0 0 3px var(--accent), 0 6px 12px rgba(0, 0, 0, 0.35); }
+.hand .flat-card.got { box-shadow: 0 0 0 3px #7fd3ff; }
+
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px 12px;
+  min-height: 70px; /* so the cards don't move when the button goes */
+  background: var(--surface);
+}
+.actions .score-line { flex: 1; font-weight: 700; font-size: 14px; color: var(--muted); }
+.actions .btn { min-width: 130px; }

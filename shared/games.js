@@ -323,6 +323,58 @@ export const GAMES = [
     },
   },
   {
+    id: 'checkers', name: 'Checkers', emoji: '♟️', category: 'Board', prefix: 'checkers.',
+    desc: 'Jump and crown against the computer, or a friend.',
+    progress(get) {
+      const s = get('checkers.save.v1');
+      const n = s?.state.status === 'playing' ? s.state.history.length : 0;
+      return n ? `${s.mode === 'two' ? '2 players' : 'Against the computer'} · ${plural(n, 'move')}` : null;
+    },
+    stats(get) {
+      const c = counted(get, this.id);
+      return { ...c, note: c.played ? 'Against the computer' : '' };
+    },
+  },
+  {
+    id: 'dot-pipes', name: 'Dot Pipes', emoji: '🔗', category: 'Puzzles', prefix: 'pipes.',
+    desc: 'Join the matching dots and fill every square.',
+    progress(get) {
+      const s = get('pipes.save.v1')?.state;
+      const n = s?.status === 'playing' ? s.paths.filter((p) => p.length > 1).length : 0;
+      return n ? `${s.size} × ${s.size} · ${plural(n, 'pipe')} drawn` : null;
+    },
+    stats(get) {
+      const note = bestTimes(get('pipes.best.v1'), [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']]);
+      return { ...counted(get, this.id), solveOnly: true, note: note && `Best: ${note}` };
+    },
+  },
+  {
+    id: 'word-grid', name: 'Word Grid', emoji: '🔠', category: 'Words', prefix: 'wordgrid.',
+    desc: 'Swipe letters into words before the clock runs out.',
+    progress(get) {
+      const s = get('wordgrid.save.v1')?.state;
+      return s?.status === 'playing' ? `Paused · ${plural(s.found.length, 'word')}` : null;
+    },
+    stats(get) {
+      const best = get('wordgrid.best.v1') ?? {};
+      const note = Object.keys(best).map((n) => `${n}×${n} ${best[n]}`).join(' · ');
+      return { ...counted(get, this.id), scoreOnly: true, note: note && `Best: ${note}` };
+    },
+  },
+  {
+    id: 'hearts', name: 'Hearts', emoji: '♥️', category: 'Cards', prefix: 'hearts.',
+    desc: 'Dodge the hearts and the queen of spades.',
+    progress(get) {
+      const s = get('hearts.save.v1')?.state;
+      const under = s && s.phase !== 'gameOver' && (s.handNo > 0 || s.played > 0);
+      return under ? `Hand ${s.handNo + 1} · you have ${plural(s.scores[0], 'point')}` : null;
+    },
+    stats(get) {
+      const c = counted(get, this.id);
+      return { ...c, note: c.played ? 'Full games to 100' : '' };
+    },
+  },
+  {
     id: '2048', name: '2048', emoji: '🧮', category: 'Puzzles', prefix: '2048.',
     desc: 'Swipe and merge numbers to reach 2048.',
     progress(get) {

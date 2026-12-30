@@ -23,7 +23,7 @@ tile styling.
 | **Bananagrams** | Solo race to use every tile in a connected crossword grid. Peel, dump, Bananas! | 🟡 | ✅ |
 | **Word of the Day** | Guess a hidden 5-letter word in 6 tries; tiles turn green / yellow / grey. Same word for everyone each day, plus unlimited practice mode. | 🟢 | ✅ |
 | **Spelling Hive** | Seven letters in a honeycomb with one required centre letter. Find as many words as you can; pangrams (using all 7) score big. Ranks from "Beginner" to "Genius". | 🟢 | ✅ |
-| **Boggle-style Grid** | 4×4 (or 5×5) grid of letter dice. Swipe through touching letters to make words before the 3-minute timer runs out. Show missed words at the end. | 🟡 | 💡 |
+| **Word Grid** | 4×4 (or 5×5) grid of letters. Swipe through touching letters to make words before the 3-minute timer runs out. Show missed words at the end. | 🟡 | ✅ |
 | **Anagram Sprint** | Six or seven scrambled letters. Make every word you can; finding the full-length word moves you to the next round. | 🟢 | 💡 |
 | **Word Ladder** | Turn COLD into WARM one letter at a time, every step a real word. Daily puzzle with a par score. | 🟢 | ✅ |
 | **Crossword Mini** | 5×5 crossword with short clues. Needs a clue list we write ourselves. | 🟡 | 💡 |
@@ -45,7 +45,7 @@ Good for daily puzzles. Most can generate unlimited levels from code.
 | **Math Cages** | Fill a grid so each row and column has each number once, and cages hit their target sums or products. | 🟡 | ✅ |
 | **Lights Out** | Tapping a light toggles it and its neighbours. Turn them all off. | 🟢 | ✅ |
 | **Sliding Puzzle** | Classic 15-puzzle, with an option to use your own photo. | 🟢 | ✅ |
-| **Flow Connect** | Draw pipes to join matching coloured dots so every square is filled and no pipes cross. | 🟡 | 💡 |
+| **Dot Pipes** | Draw pipes to join matching coloured dots so every square is filled and no pipes cross. | 🟡 | ✅ |
 | **Tents & Trees / Star Battle** | Small logic grids with one simple placement rule. Great daily puzzles. | 🟡 | 💡 |
 | **24** | Use four numbers and + − × ÷ to make 24. Quick rounds against the clock. | 🟢 | 💡 |
 | **Colour Flood** | Turn the whole board one colour from the corner before the moves run out. | 🟢 | ✅ |
@@ -65,7 +65,8 @@ of these.
 | **Golf Solitaire** | Clear the tableau by playing one higher or lower than the top card. | 🟢 | ✅ |
 | **Crazy Eights** | Versus 1–3 computer players. | 🟡 | ✅ |
 | **Blackjack** | Practice mode with a strategy hint button and pretend chips. | 🟢 | ✅ |
-| **Hearts / Spades** | Four-player trick-taking against computer players. | 🔴 | 💡 |
+| **Hearts** | Four-player trick-taking against computer players. | 🔴 | ✅ |
+| **Spades** | Partnership trick-taking with bidding. | 🔴 | 💡 |
 | **Cribbage** | Board, pegging and scoring against the computer. | 🔴 | 💡 |
 
 ## Board games (vs computer or pass-and-play)
@@ -77,7 +78,7 @@ of these.
 | **Tic-Tac-Toe** | Including an "Ultimate" 9-board version. | 🟢 | 💡 |
 | **Connect Four** | Drop discs; four in a row wins. Computer opponent with difficulty levels. | 🟢 | ✅ |
 | **Dots and Boxes** | Take turns drawing lines; complete a box to score and go again. | 🟢 | 💡 |
-| **Checkers** | Forced captures, kings, simple computer opponent. | 🟡 | 💡 |
+| **Checkers** | Forced captures, kings, simple computer opponent. | 🟡 | ✅ |
 | **Reversi** | Flip your opponent's discs by surrounding them. | 🟡 | ✅ |
 | **Mancala** | Sow seeds around the board; capture the most. | 🟢 | 💡 |
 | **Battleship** | Place your fleet, then take turns firing against the computer. | 🟡 | 💡 |
