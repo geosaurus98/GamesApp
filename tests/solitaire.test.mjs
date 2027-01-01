@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  deal, draw, move, canMove, bestTarget, canAutoFinish, autoFinishStep, findHint, isWon,
+  deal, draw, move, canMove, bestTarget, canAutoFinish, autoFinishStep, autoStep, findHint, isWon,
 } from '../games/solitaire/logic.js';
 
 const card = (rank, suit, up = true) => ({ id: suit * 13 + rank - 1, rank, suit, up });
@@ -97,4 +97,38 @@ test('hints prefer foundation moves, then suggest drawing', () => {
   assert.deepEqual(findHint(s), { draw: true });
   s.stock = [];
   assert.equal(findHint(s), null);
+});
+
+test('safe cards go up by themselves', () => {
+  const s = empty();
+  s.foundations[3] = [card(1, 3), card(2, 3)];
+  s.foundations[1] = [card(1, 1)];
+  s.foundations[2] = [card(1, 2), card(2, 2)];
+  s.tableau[0] = [card(3, 3)];
+  // A black three waits until both red twos are up.
+  assert.equal(autoStep(s), null);
+  s.waste = [card(2, 1)];
+  assert.deepEqual(autoStep(s).from, { pile: 'waste' });
+  move(s, { pile: 'waste' }, { pile: 'foundation', index: 1 });
+  assert.deepEqual(autoStep(s).from, { pile: 'tableau', index: 0 });
+});
+
+test('with draw 3 the waste is left alone', () => {
+  const s = empty(3);
+  s.waste = [card(1, 0)];
+  assert.equal(autoStep(s), null);
+});
+
+test('a card taken back down is not sent straight up again', () => {
+  const s = empty();
+  s.foundations[1] = [card(1, 1), card(2, 1)];
+  s.tableau[0] = [card(3, 0)];
+  s.waste = [card(1, 3)];
+  move(s, { pile: 'foundation', index: 1 }, { pile: 'tableau', index: 0 });
+  s.waste = [];
+  assert.equal(autoStep(s), null);
+  // Once something has been put on it, it is an ordinary card again.
+  s.waste = [card(1, 3)];
+  move(s, { pile: 'waste' }, { pile: 'tableau', index: 0 });
+  assert.equal(s.held, undefined);
 });
