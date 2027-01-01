@@ -3,6 +3,7 @@
 import { load, store, dayNumber } from './util.js';
 import { backToGames } from './back.js';
 import { RECENT_KEY, setUpStats } from './stats.js';
+import { startOffline } from './update.js';
 
 // A game page kept in memory by the browser must not save its old state over a
 // backup restored since it was opened.
@@ -15,7 +16,7 @@ export const $ = (id) => document.getElementById(id);
 
 // Call once at the top of each game. `id` is the game's id in games.js.
 export function startPage(id) {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(() => {});
+  startOffline('../../sw.js');
   setUpStats();
   store(RECENT_KEY, { ...load(RECENT_KEY, {}), [id]: Date.now() });
   wireDialogs(id);

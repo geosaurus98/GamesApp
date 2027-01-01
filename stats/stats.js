@@ -2,6 +2,7 @@ import { backToGames } from '../shared/back.js';
 import { CATEGORIES, allStats } from '../shared/games.js';
 import { STATS_KEY, setUpStats } from '../shared/stats.js';
 import { dayNumber, load } from '../shared/util.js';
+import { startOffline } from '../shared/update.js';
 
 backToGames();
 
@@ -67,4 +68,4 @@ render();
 document.getElementById(location.hash.slice(1))?.classList.add('found');
 document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'center' });
 window.addEventListener('pageshow', (e) => e.persisted && render());
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
+startOffline('../sw.js');

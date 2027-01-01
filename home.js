@@ -3,6 +3,7 @@ import {
 } from './shared/games.js';
 import { FAVOURITES_KEY, RECENT_KEY, setUpStats } from './shared/stats.js';
 import { dayNumber, load, store } from './shared/util.js';
+import { startOffline } from './shared/update.js';
 
 const CATEGORY_KEY = 'app.category.v1';
 const YOURS = '★ Yours';
@@ -188,4 +189,4 @@ render();
 window.addEventListener('pageshow', (e) => e.persisted && render());
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && render());
 setInterval(renderToday, 30000);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+startOffline('sw.js');

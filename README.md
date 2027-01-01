@@ -32,7 +32,7 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
   Queen Bee, pangrams, and ★ bonus words for real words off the list.
 - **Solitaire** (Klondike): tap a card to send it to the best spot or drag
   whole runs, Draw 1 or Draw 3, hints, unlimited undo, restart the same
-  deal, one-tap auto-finish, and win records.
+  deal, safe cards go up by themselves, one-tap auto-finish, and win records.
 - **FreeCell**: all cards face up, four free cells, multi-card moves when
   there's room, safe cards go home by themselves. Uses the classic deal
   numbers, so you can replay or share a deal (#1 is the famous one).
@@ -117,6 +117,7 @@ See [GAMES.md](GAMES.md) for the list of game ideas and the planned build order.
    - **iPhone (Safari):** tap Share → *Add to Home Screen*.
    - **Android (Chrome):** tap ⋮ → *Add to Home screen* / *Install app*.
 3. Launch it from the home screen icon. It opens full screen and works offline.
+   When a new version has downloaded, an **Update ready** bar offers to reload.
 
 ## Run locally
 

@@ -101,6 +101,9 @@ export function move(state, from, to) {
   const src = source(state, from);
   const cards = src.pile.splice(src.at);
   const dest = to.pile === 'foundation' ? state.foundations[to.index] : state.tableau[to.index];
+  // A card taken back down stays down until something is put on it.
+  if (from.pile === 'foundation') state.held = cards[0].id;
+  else if (top(dest)?.id === state.held || (to.pile === 'foundation' && cards[0].id === state.held)) delete state.held;
   dest.push(...cards);
   if (from.pile === 'tableau') {
     const t = top(state.tableau[from.index]);
@@ -156,6 +159,30 @@ export function autoFinishStep(state) {
     }
   });
   return best;
+}
+
+// A card can safely go up once both opposite-colour piles are close behind,
+// so it will never be needed to hold another card.
+function safeHome(state, card) {
+  if (card.rank <= 2) return true;
+  const opposite = isRed(card) ? [0, 3] : [1, 2];
+  return opposite.every((s) => state.foundations[s].length >= card.rank - 1);
+}
+
+// The next card that can go up by itself, or null. With draw 3, taking a card
+// off the waste changes which cards come round next, so that's left to you.
+export function autoStep(state) {
+  if (state.status !== 'playing') return null;
+  const froms = state.tableau.map((_, index) => ({ pile: 'tableau', index }));
+  if (state.drawCount === 1) froms.unshift({ pile: 'waste' });
+  for (const from of froms) {
+    const src = source(state, from);
+    if (!src) continue;
+    const card = src.pile[src.at];
+    const to = { pile: 'foundation', index: card.suit };
+    if (card.id !== state.held && safeHome(state, card) && canMove(state, from, to)) return { from, to };
+  }
+  return null;
 }
 
 // A useful move to suggest, or { draw: true }, or null when stuck.

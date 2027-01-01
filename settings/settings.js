@@ -5,6 +5,7 @@ import {
 import { feedback } from '../shared/feedback.js';
 import { readSettings, saveSettings } from '../shared/settings.js';
 import { load, store } from '../shared/util.js';
+import { startOffline } from '../shared/update.js';
 
 backToGames();
 
@@ -85,4 +86,4 @@ $('undo-restore').addEventListener('click', () => {
 });
 
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
+startOffline('../sw.js');

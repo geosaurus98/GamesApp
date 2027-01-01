@@ -1,5 +1,5 @@
 import {
-  deal, draw, move, bestTarget, canAutoFinish, autoFinishStep, findHint,
+  deal, draw, move, bestTarget, canAutoFinish, autoFinishStep, autoStep, findHint,
 } from './logic.js';
 import { SUITS, createTable, deckButton, nearestColumn } from '../../shared/cards.js';
 import { load, store, formatTime, toast, fillStats } from '../../shared/util.js';
@@ -23,6 +23,7 @@ let state = null;
 let initial = null; // the deal, for "restart"
 let history = [];
 let finishing = false;
+let autoTimer = 0;
 
 // ---------- persistence ----------
 
@@ -177,8 +178,29 @@ function commit(mutate) {
   feedback('tap');
   save();
   render();
+  scheduleAuto();
   if (state.status === 'won') onWin();
   return true;
+}
+
+// Send safe cards up one at a time so you can see them go. They're part of the
+// move that freed them, so one Undo takes back the lot.
+function scheduleAuto() {
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => {
+    if (finishing || state.status !== 'playing') return;
+    if (table.isDragging()) {
+      scheduleAuto();
+      return;
+    }
+    const step = autoStep(state);
+    if (!step) return;
+    move(state, step.from, step.to);
+    save();
+    render();
+    if (state.status === 'won') onWin();
+    else scheduleAuto();
+  }, 160);
 }
 
 const drawCard = () => {
@@ -210,6 +232,7 @@ function locFrom(loc) {
 
 function undo() {
   if (!history.length || finishing) return;
+  clearTimeout(autoTimer);
   state = undoTo(history.pop(), state);
   save();
   render();
@@ -217,6 +240,7 @@ function undo() {
 
 function autoFinish() {
   if (finishing) return;
+  clearTimeout(autoTimer);
   finishing = true;
   const step = () => {
     const s = autoFinishStep(state);
@@ -261,6 +285,7 @@ function onWin() {
 }
 
 function startGame(drawCount = load(DRAW_KEY, 1)) {
+  clearTimeout(autoTimer);
   store(DRAW_KEY, drawCount);
   state = deal(Math.random, drawCount);
   initial = clone(state);
@@ -332,6 +357,7 @@ for (const btn of document.querySelectorAll('[data-draw]')) {
 $('restart-btn').addEventListener('click', () => {
   $('menu').close();
   if (!initial) return;
+  clearTimeout(autoTimer);
   history.push(clone(state));
   state = undoTo(clone(initial), state);
   save();
