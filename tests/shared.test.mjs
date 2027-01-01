@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -271,6 +272,12 @@ test('word grid: progress and best scores on the home and stats pages', () => {
 test('hearts: progress on the home page', () => {
   const get = from({ 'hearts.save.v1': { state: { phase: 'playing', handNo: 2, played: 3, scores: [21, 0, 0, 0] } } });
   assert.equal(continueList(get)[0].note, 'Hand 3 · you have 21 points');
+});
+
+test('game pages are not sized with dvh, which can run under Android\u2019s buttons', () => {
+  const css = readFileSync(new URL('../shared/game.css', import.meta.url), 'utf8');
+  assert.match(css, /\nbody \{[^}]*height: 100%;/);
+  assert.doesNotMatch(css, /height: 100dvh/);
 });
 
 test('every key the games save is included in a backup', async () => {
